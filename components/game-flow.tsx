@@ -22,7 +22,7 @@ type GameFlowProps = {
     mode?: 'advanced' | 'professional' | 'master-thief'
     communityCards?: number[]
     revealOrder?: string[]
-    reveals?: { playerId: string; cards: number[]; category: string; score: number }[]
+    reveals?: { playerId: string; cards: number[]; category: string; score: number; bestCards?: number[]; tripped?: boolean; afterAlarm?: boolean }[]
     outcome?: 'success' | 'failed'
     alarms?: number
     activeChallengeCards?: number[]
@@ -252,6 +252,11 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     <p className="token-note">{currentPick ? `Vous avez le jeton ${currentPick.value}. Vous pouvez changer tant que tout le monde n’a pas classé.` : 'Choisissez un jeton libre, ou prenez-en un à son détenteur : il devra en choisir un autre.'}</p>
   </div> : null
   const canRevealHand = room.phase === 'reveal' && nextPlayer?.id === playerId
+  const openReveal = room.phase === 'result' && room.outcome === 'failed'
+  const canRevealAfterAlarm = openReveal && revealOrder.includes(playerId) && !reveals.some((reveal) => reveal.playerId === playerId)
+  const turnPlayerId = room.phase === 'reveal' ? nextPlayer?.id : undefined
+  const revealMyHand = () => void run(() => revealNextHand({ code: room.code, playerId }))
+  const showdownHands = <ShowdownHands reveals={reveals} players={room.players} revealOrder={revealOrder} viewerId={playerId} nextPlayerId={turnPlayerId} openReveal={openReveal} boardSize={board.length} variant="panel"/>
   const tableModifiers = <TableModifiers room={room} busy={busy} onUseGetawayDriver={() => void run(() => revealHandRanking({ code: room.code, playerId }))}/>
   const isReal = displayMode === 'real'
   const nextHeistButton = room.phase === 'result' && room.status === 'playing'
@@ -260,7 +265,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const restartButton = room.status === 'finished'
     ? <button className="button button-primary full-button next-heist-button" disabled={!isHost || busy} onClick={() => void run(() => restartGame({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <RotateCcw size={16}/>} {isHost ? 'Nouvelle partie' : 'En attente de l’hôte pour rejouer'}</button>
     : null
-  const realTable = isReal ? <RealCasinoTable round={room.round} notices={tokenToasts} scoreboard={heistScore('table')} lockedTokenForRound={(round) => lockedTokenForRound(room, round)} players={room.players} board={board} playerId={playerId} phase={room.phase} reveals={reveals} outcome={room.outcome} gameOver={room.status === 'finished'} nextPlayerId={nextPlayer?.id} burningCard={burningCard} tokenPicker={tokenPicker} modifiers={tableModifiers} tableAction={nextHeistButton ?? restartButton} revealBusy={busy} onRevealHand={() => void run(() => revealNextHand({ code: room.code, playerId }))}/> : null
+  const realTable = isReal ? <RealCasinoTable round={room.round} notices={tokenToasts} scoreboard={heistScore('table')} lockedTokenForRound={(round) => lockedTokenForRound(room, round)} players={room.players} board={board} playerId={playerId} phase={room.phase} reveals={reveals} outcome={room.outcome} gameOver={room.status === 'finished'} nextPlayerId={turnPlayerId} revealOrder={revealOrder} openReveal={openReveal} canRevealOwn={canRevealHand || canRevealAfterAlarm} burningCard={burningCard} tokenPicker={tokenPicker} modifiers={tableModifiers} tableAction={nextHeistButton ?? restartButton} revealBusy={busy} onRevealHand={revealMyHand}/> : null
   const completedChecks = room.completedChallengeChecks ?? []
   const currentChallengeCheck = (room.challengeChecks ?? []).find((id) => !completedChecks.includes(id))
 
@@ -315,11 +320,12 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
           {room.pendingChallengeCard && <div className="modifier-card challenge-card"><span><Flame size={15}/> DÉFI VERT</span><strong>{challengeNames[room.pendingChallengeCard - 1]}</strong><p>{challengeRules[room.pendingChallengeCard - 1]}</p></div>}
           {room.activeSpecialistCard && <div className="modifier-card specialist-card"><span><Shield size={15}/> SPÉCIALISTE ACTIF</span><strong>{specialistNames[room.activeSpecialistCard - 1]}</strong><p>{specialistRules[room.activeSpecialistCard - 1]}</p></div>}
         </div>}
+        {!isReal && canRevealAfterAlarm && <button className="button button-primary full-button" disabled={busy} onClick={revealMyHand}>{busy ? <LoaderCircle className="spin" size={16}/> : <Eye size={16}/>} Révéler votre main</button>}
         {!isReal && (nextHeistButton ?? restartButton)}
       </div>
       {!isReal && <div className="reveal-history">
         <div className="hand-topline"><span><Eye size={15}/> Mains révélées</span><span>{reveals.length} / {room.players.length}</span></div>
-        <ShowdownHands reveals={reveals} players={room.players} boardSize={board.length} variant="panel"/>
+        {showdownHands}
       </div>}
       <div className="showdown-board"><span>TABLEAU COMMUN</span>{board.map((card) => <Card value={card} small key={`board-${card}`}/>)}</div>
       <TokenHistory room={room}/>
@@ -370,8 +376,8 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
       <div className="community-row" aria-label="Cartes communes">{board.map((card) => <Card value={card} small key={card}/>)}</div>
       <div className="reveal-next-card">
         {nextPlayer ? <><span className="section-kicker">AU SUIVANT · {reveals.length + 1} SUR {room.players.length}</span><h2>{canRevealHand ? <>À vous de <em>jouer.</em></> : <>Au tour de <em>{nextPlayer.name}.</em></>}</h2><p>Révélez dans l’ordre des jetons. Chaque main doit être plus forte.</p></> : <><span className="section-kicker">ABATTAGE TERMINÉ</span><h2>L’ordre est <em>établi.</em></h2></>}
-        {!isReal && <ShowdownHands reveals={reveals} players={room.players} boardSize={board.length} variant="panel"/>}
-        {nextPlayer && displayMode === 'text' && <button className="button button-primary full-button" disabled={!canRevealHand || busy} onClick={() => void run(() => revealNextHand({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <Eye size={16}/>} {canRevealHand ? 'Révéler votre main' : `En attente de la révélation de ${nextPlayer.name}`}</button>}
+        {!isReal && showdownHands}
+        {nextPlayer && displayMode === 'text' && <button className="button button-primary full-button" disabled={!canRevealHand || busy} onClick={revealMyHand}>{busy ? <LoaderCircle className="spin" size={16}/> : <Eye size={16}/>} {canRevealHand ? 'Révéler votre main' : `En attente de la révélation de ${nextPlayer.name}`}</button>}
       </div>
       <div className="showdown-board"><span>TABLEAU COMMUN</span>{board.map((card) => <Card value={card} small key={`board-${card}`}/>)}</div>
       <TokenHistory room={room}/>

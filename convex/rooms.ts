@@ -227,32 +227,6 @@ function buildReveal(player: { id: string; cards: number[] }, communityCards: nu
   return { playerId: player.id, cards, category: hand.label, score: hand.score, bestCards: hand.cards }
 }
 
-// Once the heist has failed, the showdown is over: every remaining hand is laid on the table in token order.
-async function revealRemainingHands(
-  ctx: MutationCtx,
-  room: { players: { id: string; name: string; cards: number[] }[]; revealOrder?: string[]; communityCards?: number[]; gameLogId?: Id<'gameLogs'>; round: number },
-  reveals: Reveal[],
-) {
-  const revealedIds = new Set(reveals.map((reveal) => reveal.playerId))
-  const remaining: Reveal[] = []
-  for (const id of room.revealOrder ?? []) {
-    if (revealedIds.has(id)) continue
-    const player = room.players.find((entry) => entry.id === id)
-    if (!player) continue
-    const reveal = { ...buildReveal(player, room.communityCards ?? []), afterAlarm: true }
-    remaining.push(reveal)
-    await recordGameEvent(ctx, room.gameLogId, 'hand_revealed', {
-      round: room.round,
-      playerId: id,
-      playerName: player.name,
-      cards: reveal.cards,
-      category: reveal.category,
-      note: 'révélée après l’alarme',
-    })
-  }
-  return [...reveals, ...remaining]
-}
-
 function handSize(room: { activeChallengeCards?: number[] }) {
   return room.activeChallengeCards?.includes(10) ? 3 : 2
 }
@@ -735,10 +709,8 @@ export const submitChallengeGuess = mutation({
     const limit = room.mode === 'master-thief' ? 2 : 3
     const challengeDraw = room.mode === 'master-thief' ? drawChallengeCard(room.challengeDeck, 'master-thief', room.activeChallengeCards ?? []) : null
     const specialistDraw = room.mode === 'master-thief' ? null : drawSpecialistCard(room.specialistDeck)
-    const revealedAfterAlarm = await revealRemainingHands(ctx, room, room.reveals ?? [])
     await recordHeistOutcome(ctx, room.gameLogId, room.round, 'failed', alarms, alarms >= limit)
     await ctx.db.patch(room._id, {
-      reveals: revealedAfterAlarm,
       phase: 'result',
       outcome: 'failed',
       alarms,
@@ -758,12 +730,31 @@ export const revealNextHand = mutation({
   returns: v.null(),
   handler: async (ctx, { code, playerId }) => {
     const room = await getRoomByCode(ctx, code)
-    if (!room || room.status !== 'playing' || room.phase !== 'reveal') throw new Error('Aucune main n’attend d’être révélée.')
-  const revealOrder = room.revealOrder ?? []
-  const reveals = room.reveals ?? []
-  const nextId = revealOrder[reveals.length]
-  if (!nextId) throw new Error('Toutes les mains ont déjà été révélées.')
-  if (nextId !== playerId) throw new Error('Ce n’est pas à vous de révéler votre main.')
+    if (!room) throw new Error('Aucune main n’attend d’être révélée.')
+    const revealOrder = room.revealOrder ?? []
+    const reveals = room.reveals ?? []
+    // After an alarm the order no longer matters: remaining thieves may show their hand whenever they like.
+    if (room.phase === 'result' && room.outcome === 'failed') {
+      if (!revealOrder.includes(playerId)) throw new Error('Vous ne faisiez pas partie de ce casse.')
+      if (reveals.some((reveal) => reveal.playerId === playerId)) throw new Error('Votre main est déjà révélée.')
+      const player = room.players.find((entry) => entry.id === playerId)
+      if (!player) throw new Error('Ce joueur n’est plus à la table.')
+      const reveal = { ...buildReveal(player, room.communityCards ?? []), afterAlarm: true }
+      await recordGameEvent(ctx, room.gameLogId, 'hand_revealed', {
+        round: room.round,
+        playerId,
+        playerName: player.name,
+        cards: reveal.cards,
+        category: reveal.category,
+        note: 'révélée après l’alarme',
+      })
+      await ctx.db.patch(room._id, { reveals: [...reveals, reveal] })
+      return null
+    }
+    if (room.status !== 'playing' || room.phase !== 'reveal') throw new Error('Aucune main n’attend d’être révélée.')
+    const nextId = revealOrder[reveals.length]
+    if (!nextId) throw new Error('Toutes les mains ont déjà été révélées.')
+    if (nextId !== playerId) throw new Error('Ce n’est pas à vous de révéler votre main.')
     const player = room.players.find((entry: { id: string }) => entry.id === nextId)
     if (!player) throw new Error('Ce joueur n’est plus à la table.')
     const reveal = buildReveal(player, room.communityCards ?? [])
@@ -782,10 +773,9 @@ export const revealNextHand = mutation({
       const limit = room.mode === 'master-thief' ? 2 : 3
       const challengeDraw = room.mode === 'master-thief' ? drawChallengeCard(room.challengeDeck, 'master-thief', room.activeChallengeCards ?? []) : null
       const specialistDraw = room.mode === 'master-thief' ? null : drawSpecialistCard(room.specialistDeck)
-      const allReveals = await revealRemainingHands(ctx, room, [...reveals, { ...reveal, tripped: true }])
       await recordHeistOutcome(ctx, room.gameLogId, room.round, 'failed', alarms, alarms >= limit)
       await ctx.db.patch(room._id, {
-        reveals: allReveals,
+        reveals: [...reveals, { ...reveal, tripped: true }],
         phase: 'result',
         outcome: 'failed',
         alarms,
