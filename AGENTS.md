@@ -33,7 +33,7 @@ All rules live server-side in `convex/rooms.ts`; the client only renders and sen
 
 - **Players:** 2–6 (best with 3–6). Host creates a room (4-character code), others join by code or `?room=CODE` invite link. Host starts once everyone is ready.
 - **Rounds per heist:** private cards are dealt (2, or 3 with challenge 10), then four ranking rounds — pre-flop, flop, turn, river — using token colors white → yellow → orange → red. Players pick a token `1..N`; taking a token already held by someone **steals** it (the victim gets a toast).
-- **Showdown:** hands are revealed in red-token order, lowest first. A strictly weaker hand than the previous one trips the alarm; **equal hands may come in either order**. On failure, all remaining hands are revealed immediately.
+- **Showdown:** hands are revealed in red-token order, lowest first. A strictly weaker hand than the previous one trips the alarm; **equal hands may come in either order**. On failure, the remaining players may still reveal their own hands, in any order; the host can start the next heist without waiting for them.
 - **Modes:** `advanced` (default), `professional`, `master-thief`.
   - Advanced: success → draw a challenge for the next heist; failure → draw a specialist.
   - Professional: one permanent challenge plus the one drawn after a success; specialists after failures.

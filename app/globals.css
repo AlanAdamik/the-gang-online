@@ -594,7 +594,46 @@ button.game-log-event { cursor: pointer; }
 .showdown-row.is-tripped .showdown-category { color: #a34d40; }
 .showdown-row.is-after-alarm > * { opacity: .78; }
 
-.showdown-hands-table { width: min(100%, 640px); max-height: min(34vh, 230px); overflow-y: auto; padding: 8px 10px; border: 1px solid #d0b47a66; border-radius: 6px; background: #0c2420e6; color: #fff8e8; text-align: left; }
+.showdown-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.showdown-wrap-panel { align-items: stretch; }
+.showdown-caption { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px; border: 1px solid #c69a43; border-radius: 999px; background: #fbf3df; color: #5a4215; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.showdown-wrap-panel .showdown-caption { align-self: flex-start; }
+.showdown-caption-step { padding-left: 6px; border-left: 1px solid #c69a4366; font-weight: 600; opacity: .8; }
+.showdown-caption.is-you { background: #c69a43; color: #1d1608; animation: showdown-pulse 1.6s ease-in-out infinite; }
+.showdown-wrap-table .showdown-caption { border-color: #f0d597; background: #0c2420e6; color: #f0d597; font-size: 11px; }
+.showdown-wrap-table .showdown-caption.is-you { background: #e4cb91; color: #23382e; }
+.showdown-row.is-pending .showdown-name { opacity: .7; }
+.showdown-pending-status { grid-column: span 3; color: #83847a; font-size: 11px; font-style: italic; }
+.showdown-row.is-next .showdown-name { opacity: 1; }
+.showdown-row.is-next .showdown-order { background: #c69a43; color: #1d1608; box-shadow: 0 0 0 3px #c69a4340; }
+.showdown-row.is-next .showdown-pending-status { color: #8a6420; font-style: normal; font-weight: 700; }
+.showdown-hands-table .showdown-pending-status { color: #c2c4b6; }
+.showdown-hands-table .showdown-row.is-next .showdown-pending-status { color: #f0d597; }
+
+.showdown-hands-table { width: min(100%, 640px); padding: 8px 10px; border: 1px solid #d0b47a66; border-radius: 6px; background: #0c2420e6; color: #fff8e8; text-align: left; }
+/* More than four thieves: two columns of compact tiles so the whole showdown fits without scrolling */
+.showdown-hands-compact { width: min(100%, 600px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 6px; }
+.showdown-hands-compact .showdown-row-head { display: none; }
+.showdown-hands-compact .showdown-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; row-gap: 3px; padding: 4px 6px; border: 1px solid transparent; border-radius: 4px; background: #ffffff0a; }
+.showdown-hands-compact .showdown-row > * { padding: 0; }
+.showdown-hands-compact .showdown-name { min-width: 0; flex-wrap: nowrap; }
+.showdown-hands-compact .showdown-category { justify-self: end; }
+.showdown-hands-compact .showdown-pocket { padding-right: 5px; }
+.showdown-hands-compact .showdown-pending-status { grid-column: 2; justify-self: end; }
+.showdown-hands-compact .showdown-row.is-next { border-color: #f0d597; background: #d0b47a26; }
+.showdown-hands-compact .showdown-tag { display: none; }
+.showdown-hands-compact .showdown-row.is-tripped { border-color: #a34d40; }
+.showdown-hands-table.showdown-hands-compact .mini-hand-card { width: 21px; height: 31px; flex-basis: 21px; }
+.showdown-hands-compact .card-suit { font-size: 11px; }
+.showdown-hands-compact .card-corner { font-size: 7px; }
+
+.casino-seat.is-turn { border-color: #f0d597; box-shadow: 0 0 0 3px #f0d59755, 0 0 22px #f0d59766, 0 6px 17px #06130f99; animation: showdown-seat-glow 1.6s ease-in-out infinite; }
+.casino-seat-turn-badge { position: absolute; top: -9px; left: 50%; padding: 2px 7px; border-radius: 999px; background: #f0d597; color: #1d2a22; font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transform: translateX(-50%); }
+.casino-seat-turn-badge.is-open { background: #e8dcc0; color: #3b3c35; }
+
+@keyframes showdown-pulse { 50% { box-shadow: 0 0 0 4px #c69a4333; } }
+@keyframes showdown-seat-glow { 50% { box-shadow: 0 0 0 4px #f0d59733, 0 0 30px #f0d59788, 0 6px 17px #06130f99; } }
+@media (prefers-reduced-motion: reduce) { .showdown-caption.is-you, .casino-seat.is-turn { animation: none; } }
 .showdown-hands-table .showdown-row-head > * { color: #d0b47acc; }
 .showdown-hands-table .showdown-order { background: #d0b47a33; color: #f0d597; }
 .showdown-hands-table .showdown-category { color: #f0d597; }
@@ -614,6 +653,7 @@ button.game-log-event { cursor: pointer; }
   .showdown-name { grid-column: 1 / -1; padding-bottom: 0; }
   .showdown-category { grid-column: 1 / -1; padding-top: 0; }
   .showdown-pocket { border-right: 0; }
+  .showdown-hands:not(.showdown-hands-compact) .showdown-pending-status { grid-column: 1 / -1; padding-top: 0; }
   .showdown-hands .mini-hand-card { width: 24px; height: 35px; flex-basis: 24px; }
 }
 

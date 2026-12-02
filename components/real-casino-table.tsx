@@ -35,6 +35,9 @@ type RealCasinoTableProps = {
   outcome?: 'success' | 'failed'
   gameOver?: boolean
   nextPlayerId?: string
+  revealOrder?: string[]
+  openReveal?: boolean
+  canRevealOwn?: boolean
   burningCard: boolean
   tokenPicker?: ReactNode
   modifiers?: ReactNode
@@ -71,7 +74,7 @@ function CardBack() {
   return <div className="casino-card-back" aria-label="Carte face cachée"><span>✳</span></div>
 }
 
-export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, lockedTokenForRound, round }: RealCasinoTableProps) {
+export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, revealOrder = [], openReveal = false, canRevealOwn = false, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, lockedTokenForRound, round }: RealCasinoTableProps) {
   const stageRef = useRef<HTMLElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const { flights, receivingSeats, completeFlight } = useTokenFlights({ surfaceRef, players, round, active: phase === 'ranking' && Boolean(tokenPicker), color: roundColors[(round ?? 1) - 1] ?? 'red' })
@@ -127,8 +130,11 @@ export function RealCasinoTable({ players, board, playerId, phase, reveals, next
         const hasRevealed = reveals.some((reveal) => reveal.playerId === player.id)
         const cardsAreVisible = phase !== 'reveal' && phase !== 'result' && hasRevealed
         const isTheirTurn = phase === 'reveal' && nextPlayerId === player.id
+        const mayRevealNow = openReveal && !hasRevealed && revealOrder.includes(player.id)
 
-        return <article key={player.id} className={`casino-seat ${receivingSeats[player.id] ? 'is-receiving-token' : ''}`} style={{ left: `${position.left}%`, top: `${position.top}%` }} aria-label={`${player.name}${isTheirTurn ? ', c’est à son tour de révéler' : ''}`}>
+        return <article key={player.id} className={`casino-seat ${receivingSeats[player.id] ? 'is-receiving-token' : ''} ${isTheirTurn ? 'is-turn' : ''}`} style={{ left: `${position.left}%`, top: `${position.top}%` }} aria-label={`${player.name}${isTheirTurn ? ', c’est à son tour de révéler' : ''}`}>
+          {isTheirTurn && <span className="casino-seat-turn-badge">À son tour</span>}
+          {mayRevealNow && <span className="casino-seat-turn-badge is-open">Peut révéler</span>}
           <div className="casino-seat-name">{player.name}</div>
           {!player.tokenPicks?.length && <span className="casino-seat-waiting">{phase === 'reveal' ? isTheirTurn ? 'À son tour' : 'Attend de révéler' : 'Prêt à classer'}</span>}
           <div className={`casino-pocket-cards ${hasRevealed ? 'casino-pocket-cards-revealed' : ''}`} aria-label={cardsAreVisible ? `Cartes de ${player.name}` : `Cartes cachées de ${player.name}`}>
@@ -146,13 +152,14 @@ export function RealCasinoTable({ players, board, playerId, phase, reveals, next
         if (!me) return null
         const hasRevealed = reveals.some((reveal) => reveal.playerId === me.id)
 
-        return <article className={`casino-seat casino-seat-you ${receivingSeats[me.id] ? 'is-receiving-token' : ''}`} aria-label={`${me.name}, vous`}>
+        const isMyTurn = phase === 'reveal' && nextPlayerId === me.id
+        return <article className={`casino-seat casino-seat-you ${receivingSeats[me.id] ? 'is-receiving-token' : ''} ${isMyTurn ? 'is-turn' : ''}`} aria-label={`${me.name}, vous${isMyTurn ? ', c’est à vous de révéler' : ''}`}>
           <div className="casino-seat-name">{me.name}<span>VOUS</span></div>
           <div className={`casino-pocket-cards casino-pocket-cards-own ${hasRevealed ? 'casino-pocket-cards-revealed' : ''}`} aria-label={hasRevealed ? 'Vos cartes sont affichées au centre de la table' : 'Vos cartes privées'}>
             {hasRevealed ? [0, 1].map((cardIndex) => <CardBack key={`${me.id}-back-${cardIndex}`}/>) : me.cards.map((value, cardIndex) => <Card key={`${me.id}-card-${cardIndex}-${value}`} value={value} small/>)}
           </div>
           <SeatTokens player={me} label="Vos jetons par manche" lockedTokenForRound={lockedTokenForRound}/>
-          {phase === 'reveal' && nextPlayerId === me.id && <button type="button" className="casino-reveal-button" disabled={revealBusy} onClick={onRevealHand}>
+          {canRevealOwn && !hasRevealed && <button type="button" className="casino-reveal-button" disabled={revealBusy} onClick={onRevealHand}>
             {revealBusy ? 'Révélation…' : 'Révéler ma main'}
           </button>}
         </article>
@@ -164,7 +171,7 @@ export function RealCasinoTable({ players, board, playerId, phase, reveals, next
           {board.length ? board.map((card, index) => <div className="casino-dealt-card" key={card} style={{ animationDelay: `${index * 85}ms` }}><Card value={card} small/></div>) : <span className="casino-board-empty">{phase === 'ranking' ? 'Les premières cartes vont bientôt tomber sur le tapis' : 'Le tableau apparaîtra ici'}</span>}
         </div>
         <span className="casino-board-count">{board.length} / 5 CARTES</span>
-        {(phase === 'reveal' || phase === 'result') && <ShowdownHands reveals={reveals} players={players} boardSize={board.length} variant="table"/>}
+        {(phase === 'reveal' || phase === 'result') && <ShowdownHands reveals={reveals} players={players} revealOrder={revealOrder} viewerId={playerId} nextPlayerId={nextPlayerId} openReveal={openReveal} boardSize={board.length} variant="table"/>}
         {tableAction && <div className="casino-table-action">{tableAction}</div>}
         {burningCard && <div className="casino-burn-card" aria-hidden="true"><CardBack/></div>}
       </div>
