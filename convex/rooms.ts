@@ -21,12 +21,14 @@ const revealValidator = v.object({
   tripped: v.optional(v.boolean()),
   afterAlarm: v.optional(v.boolean()),
 })
+const spectatorValidator = v.object({ id: v.string(), name: v.string() })
 const roomValidator = v.object({
   _id: v.id('rooms'),
   _creationTime: v.number(),
   code: v.string(),
   hostId: v.string(),
   players: v.array(playerValidator),
+  spectators: v.optional(v.array(spectatorValidator)),
   status: v.union(v.literal('lobby'), v.literal('playing'), v.literal('finished')),
   round: v.number(),
   createdAt: v.number(),
@@ -325,7 +327,7 @@ export const getRoom = query({
   returns: v.union(roomValidator, v.null()),
   handler: async (ctx, { code, playerId }) => {
     const room = await getRoomByCode(ctx, code)
-    if (!room || !room.players.some((player: { id: string }) => player.id === playerId)) return null
+    if (!room || !isInRoom(room, playerId)) return null
     const revealedIds = new Set((room.reveals ?? []).map((reveal: { playerId: string }) => reveal.playerId))
     return {
       ...room,
@@ -344,7 +346,7 @@ export const getGameLog = query({
   returns: v.union(v.object({ shareKey: v.union(v.string(), v.null()), events: v.array(gameLogEventValidator) }), v.null()),
   handler: async (ctx, { code, playerId }) => {
     const room = await getRoomByCode(ctx, code)
-    if (!room || !room.gameLogId || !room.players.some((player) => player.id === playerId)) return null
+    if (!room || !room.gameLogId || !isInRoom(room, playerId)) return null
     const gameLog = await ctx.db.get(room.gameLogId)
     if (!gameLog) return null
     const events = await ctx.db.query('gameLogEvents')
@@ -406,6 +408,21 @@ function canChangePlayers(room: { status: string; phase?: string }) {
   return room.status === 'lobby' || room.status === 'finished' || (room.status === 'playing' && room.phase === 'result')
 }
 
+function isInRoom(room: { players: { id: string }[]; spectators?: { id: string }[] }, playerId: string) {
+  return room.players.some((player) => player.id === playerId) || (room.spectators ?? []).some((spectator) => spectator.id === playerId)
+}
+
+// Spectators take a seat (up to 6 players) when a new heist or game is set up.
+function promoteSpectators(room: { players: any[]; spectators?: { id: string; name: string }[] }, ready: boolean) {
+  const players = [...room.players]
+  const remaining: { id: string; name: string }[] = []
+  for (const spectator of room.spectators ?? []) {
+    if (players.length < 6) players.push({ id: spectator.id, name: spectator.name, ready, cards: [], tokenPicks: [] })
+    else remaining.push(spectator)
+  }
+  return { players, spectators: remaining }
+}
+
 export const createRoom = mutation({
   args: { playerId: v.string(), name: v.string() },
   returns: v.string(),
@@ -436,13 +453,16 @@ export const joinRoom = mutation({
   handler: async (ctx, { code, playerId, name }) => {
     const room = await getRoomByCode(ctx, code)
     if (!room) throw new Error('Aucune salle ne correspond à ce code.')
-    if (room.players.some((player: { id: string }) => player.id === playerId)) return null
-    if (!canChangePlayers(room)) throw new Error('Cette partie a déjà commencé. Attendez la fin du casse en cours.')
-    if (room.players.length >= 6) throw new Error('Cette salle est pleine. The Gang se joue jusqu’à 6 joueurs.')
-    const joinsLobby = room.status === 'lobby'
-    await ctx.db.patch(room._id, {
-      players: [...room.players, { id: playerId, name: name.trim().slice(0, 20), ready: !joinsLobby, cards: [], tokenPicks: [] }],
-    })
+    if (isInRoom(room, playerId)) return null
+    const cleanName = name.trim().slice(0, 20)
+    if (room.status === 'lobby' && room.players.length >= 6) throw new Error('Cette salle est pleine. The Gang se joue jusqu’à 6 joueurs.')
+    if (canChangePlayers(room) && room.players.length < 6) {
+      await ctx.db.patch(room._id, {
+        players: [...room.players, { id: playerId, name: cleanName, ready: room.status !== 'lobby', cards: [], tokenPicks: [] }],
+      })
+    } else {
+      await ctx.db.patch(room._id, { spectators: [...(room.spectators ?? []), { id: playerId, name: cleanName }] })
+    }
     return null
   },
 })
@@ -454,9 +474,11 @@ export const kickPlayer = mutation({
     const room = await getRoomByCode(ctx, code)
     if (!room || room.hostId !== playerId) throw new Error('Seul l’hôte peut exclure un joueur.')
     if (targetId === playerId) throw new Error('Vous ne pouvez pas vous exclure vous-même.')
-    if (!canChangePlayers(room)) throw new Error('Vous pouvez exclure un joueur entre deux casses.')
-    if (!room.players.some((player: { id: string }) => player.id === targetId)) return null
-    await ctx.db.patch(room._id, { players: room.players.filter((player: { id: string }) => player.id !== targetId) })
+    if (!canChangePlayers(room) && room.players.some((player: { id: string }) => player.id === targetId)) throw new Error('Vous pouvez exclure un joueur entre deux casses.')
+    await ctx.db.patch(room._id, {
+      players: room.players.filter((player: { id: string }) => player.id !== targetId),
+      spectators: (room.spectators ?? []).filter((spectator: { id: string }) => spectator.id !== targetId),
+    })
     return null
   },
 })
@@ -860,7 +882,8 @@ export const startNextHeist = mutation({
 
     let deck = shuffle(Array.from({ length: 52 }, (_, index) => index + 1))
     const size = handSize({ activeChallengeCards })
-    const players = room.players.map((player: any) => {
+    const promoted = promoteSpectators(room, true)
+    const players = promoted.players.map((player: any) => {
       const deal = drawPrivateCards(deck, size)
       deck = deal.deck
       return { ...player, cards: deal.cards.sort((a: number, b: number) => a - b), tokenPicks: [] }
@@ -888,6 +911,7 @@ export const startNextHeist = mutation({
       phase: 'ranking',
       round,
       players,
+      spectators: promoted.spectators,
       tokenHistory: [],
       deck,
       communityCards,
@@ -930,10 +954,12 @@ export const restartGame = mutation({
     const room = await getRoomByCode(ctx, code)
     if (!room || room.hostId !== playerId) throw new Error('Seul l’hôte peut lancer une nouvelle partie.')
     if (room.status !== 'finished') throw new Error('La partie en cours n’est pas encore terminée.')
+    const promoted = promoteSpectators(room, true)
     await ctx.db.patch(room._id, {
       status: 'lobby',
       round: 1,
-      players: room.players.map((player) => ({ ...player, ready: true, cards: [], tokenPicks: [] })),
+      spectators: promoted.spectators,
+      players: promoted.players.map((player) => ({ ...player, ready: true, cards: [], tokenPicks: [] })),
       phase: undefined,
       deck: undefined,
       communityCards: [],
@@ -965,9 +991,14 @@ export const leaveRoom = mutation({
   handler: async (ctx, { code, playerId }) => {
     const room = await getRoomByCode(ctx, code)
     if (!room) return null
+    const spectators = (room.spectators ?? []).filter((spectator: { id: string }) => spectator.id !== playerId)
     const players = room.players.filter((player: { id: string }) => player.id !== playerId)
+    if (players.length === room.players.length) {
+      await ctx.db.patch(room._id, { spectators })
+      return null
+    }
     if (players.length === 0) await ctx.db.delete(room._id)
-    else await ctx.db.patch(room._id, { players, hostId: room.hostId === playerId ? players[0].id : room.hostId })
+    else await ctx.db.patch(room._id, { players, spectators, hostId: room.hostId === playerId ? players[0].id : room.hostId })
     return null
   },
 })

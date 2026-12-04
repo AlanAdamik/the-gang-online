@@ -35,6 +35,7 @@ type GameFlowProps = {
     tokenStealNotice?: { targetPlayerId: string; thiefName: string; value: number; createdAt: number }
     tokenHistory?: { round: number; playerId: string; value: number }[]
     specialistUse?: { card: number; playerId: string; playerName: string; round: number; category: string }
+    spectators?: { id: string; name: string }[]
     players: { id: string; name: string; cards: number[]; tokenPicks?: { round: number; value: number }[] }[]
   }
   playerId: string
@@ -174,6 +175,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const restartGame = useMutation(api.rooms.restartGame)
   const isHost = room.hostId === playerId
   const me = room.players.find((player) => player.id === playerId)
+  const isSpectator = !me
   const currentPick = me?.tokenPicks?.find((pick) => pick.round === room.round)
   const availableTokens = Array.from({ length: room.players.length }, (_, index) => index + 1)
   const tokenHolders = new Map(room.players.flatMap((player) => {
@@ -234,7 +236,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   }
   const alarmLimit = room.mode === 'master-thief' ? 2 : 3
   const heistScore = (variant: 'table' | 'panel') => <HeistScore code={room.code} playerId={playerId} round={room.round} phase={room.phase} alarms={room.alarms ?? 0} alarmLimit={alarmLimit} variant={variant}/>
-  const tokenPicker = room.phase === 'ranking' ? <div className={`token-picker token-picker-${colorName}`}>
+  const tokenPicker = room.phase === 'ranking' && !isSpectator ? <div className={`token-picker token-picker-${colorName}`}>
     <div className="token-picker-heading"><strong>Où vous situez-vous ?</strong><span>1 = le plus faible · {room.players.length} = le plus fort</span></div>
     <div className="token-options">{availableTokens.map((value) => {
       const holder = tokenHolders.get(value)
@@ -260,9 +262,14 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const showdownHands = <ShowdownHands reveals={reveals} players={room.players} revealOrder={revealOrder} viewerId={playerId} nextPlayerId={turnPlayerId} openReveal={openReveal} boardSize={board.length} variant="panel"/>
   const tableModifiers = <TableModifiers room={room} busy={busy} onUseGetawayDriver={() => void run(() => revealHandRanking({ code: room.code, playerId }))}/>
   const isReal = displayMode === 'real'
+  const spectatorBanner = isSpectator
+    ? <p className="spectator-banner" role="status"><Eye size={14}/> Vous regardez la partie en spectateur. Vous jouerez dès le prochain casse s’il reste une place.</p>
+    : (room.spectators?.length ?? 0) > 0
+      ? <p className="spectator-banner" role="status"><Eye size={14}/> {room.spectators!.length} spectateur{room.spectators!.length > 1 ? 's' : ''} : {room.spectators!.map((spectator) => spectator.name).join(', ')}</p>
+      : null
   const manageTable = isHost && (room.phase === 'result' || room.status === 'finished')
     ? <div className="table-manage">
-        <span>Salle <strong>{room.code}</strong> · {room.players.length} / 6 — de nouveaux joueurs peuvent la rejoindre maintenant.</span>
+        <span>Salle <strong>{room.code}</strong> · {room.players.length} / 6 — les nouveaux arrivants rejoignent la table maintenant.</span>
         {room.players.filter((player) => player.id !== playerId).map((player) => <button key={player.id} className="kick-chip" disabled={busy} onClick={() => void run(() => kickPlayer({ code: room.code, playerId, targetId: player.id }))} aria-label={`Exclure ${player.name}`}><UserX size={13}/> {player.name}</button>)}
       </div>
     : null
@@ -314,6 +321,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     const failed = room.outcome === 'failed'
     return <section className={`hand-panel game-flow-panel ${displayMode === 'real' ? 'real-mode' : 'text-mode'}`}>
       {viewModeToggle}
+      {spectatorBanner}
       {!isReal && <ActiveChallengeFab cards={activeChallenges}/>}
       {!isReal && heistScore('panel')}
       {realTable}
@@ -347,6 +355,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     const categories = ['Carte haute', 'Paire', 'Double paire', 'Brelan', 'Quinte', 'Couleur', 'Full', 'Carré', 'Quinte flush']
     return <section className={`hand-panel game-flow-panel ${displayMode === 'real' ? 'real-mode' : 'text-mode'}`}>
       {viewModeToggle}
+      {spectatorBanner}
       {!isReal && <ActiveChallengeFab cards={activeChallenges}/>}
       {!isReal && heistScore('panel')}
       {realTable}
@@ -376,6 +385,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   if (room.phase === 'reveal') {
     return <section className={`hand-panel game-flow-panel ${displayMode === 'real' ? 'real-mode' : 'text-mode'}`}>
       {viewModeToggle}
+      {spectatorBanner}
       {!isReal && <ActiveChallengeFab cards={activeChallenges}/>}
       {!isReal && heistScore('panel')}
       {realTable}
@@ -395,6 +405,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
 
   return <section className={`hand-panel game-flow-panel ${displayMode === 'real' ? 'real-mode' : 'text-mode'}`}>
     {viewModeToggle}
+    {spectatorBanner}
     {!isReal && <ActiveChallengeFab cards={activeChallenges}/>}
       {!isReal && heistScore('panel')}
     {realTable}
@@ -404,7 +415,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     {!isReal && tokenToasts}
     <p className="round-guidance">{stageMessage}</p>
     <div className="game-table-row">
-      {me?.cards.length ? <div className="private-hand"><span>VOS CARTES PRIVÉES <small>gardez-les pour vous</small></span><div>{me.cards.map((card) => <Card value={card} key={card}/>)}</div></div> : <div className="private-hand private-hand-empty"><span>VOS CARTES PRIVÉES</span><span>Les cartes sont distribuées au début du casse.</span></div>}
+      {me?.cards.length ? <div className="private-hand"><span>VOS CARTES PRIVÉES <small>gardez-les pour vous</small></span><div>{me.cards.map((card) => <Card value={card} key={card}/>)}</div></div> : <div className="private-hand private-hand-empty"><span>{isSpectator ? 'SPECTATEUR' : 'VOS CARTES PRIVÉES'}</span><span>{isSpectator ? 'Les cartes privées des joueurs restent cachées.' : 'Les cartes sont distribuées au début du casse.'}</span></div>}
       <div className="public-board">
         <div className="board-caption"><span>TABLEAU COMMUN</span><span>{board.length ? `${board.length} cartes sur 5` : 'Le flop arrive après cette manche'}</span></div>
         <div className="community-row">{board.length ? board.map((card) => <Card value={card} small key={card}/>) : <span className="board-placeholder">Les cartes communes apparaissent ici pour tout le monde.</span>}</div>
