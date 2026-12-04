@@ -764,3 +764,10 @@ button.game-log-event { cursor: pointer; }
 @keyframes token-toast-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 640px) { .token-stolen-toast { right: 14px; bottom: 14px; } }
 @media (prefers-reduced-motion: reduce) { .token-landed, .casino-seat.is-receiving-token, .token-stolen-toast { animation: none; } }
+
+.kick-button { display: inline-flex; align-items: center; justify-content: center; margin-left: 8px; padding: 6px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); background: transparent; color: inherit; cursor: pointer; opacity: .7; }
+.kick-button:hover:not(:disabled) { opacity: 1; background: rgba(180,40,40,.12); }
+.table-manage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+.table-manage > span { flex-basis: 100%; opacity: .85; }
+.kick-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: inherit; font-size: 12px; cursor: pointer; }
+.kick-chip:hover:not(:disabled) { background: rgba(180,40,40,.5); }

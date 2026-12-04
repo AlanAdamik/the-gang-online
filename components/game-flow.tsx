@@ -9,7 +9,7 @@ import { GameLogPanel } from './game-log'
 import { ShowdownHands } from './showdown-hands'
 import { CardThemeToggle } from './card-theme'
 import { HeistScore } from './heist-score'
-import { Check, Eye, Flame, LoaderCircle, Lock, RotateCcw, Shield, Sparkles, X } from 'lucide-react'
+import { Check, Eye, Flame, LoaderCircle, Lock, RotateCcw, Shield, Sparkles, UserX, X } from 'lucide-react'
 import { centerAnchor } from './token-flights'
 
 type GameFlowProps = {
@@ -168,6 +168,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const pickToken = useMutation(api.rooms.pickToken)
   const revealNextHand = useMutation(api.rooms.revealNextHand)
   const submitChallengeGuess = useMutation(api.rooms.submitChallengeGuess)
+  const kickPlayer = useMutation(api.rooms.kickPlayer)
   const startNextHeist = useMutation(api.rooms.startNextHeist)
   const revealHandRanking = useMutation(api.rooms.revealHandRanking)
   const restartGame = useMutation(api.rooms.restartGame)
@@ -259,11 +260,17 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const showdownHands = <ShowdownHands reveals={reveals} players={room.players} revealOrder={revealOrder} viewerId={playerId} nextPlayerId={turnPlayerId} openReveal={openReveal} boardSize={board.length} variant="panel"/>
   const tableModifiers = <TableModifiers room={room} busy={busy} onUseGetawayDriver={() => void run(() => revealHandRanking({ code: room.code, playerId }))}/>
   const isReal = displayMode === 'real'
+  const manageTable = isHost && (room.phase === 'result' || room.status === 'finished')
+    ? <div className="table-manage">
+        <span>Salle <strong>{room.code}</strong> · {room.players.length} / 6 — de nouveaux joueurs peuvent la rejoindre maintenant.</span>
+        {room.players.filter((player) => player.id !== playerId).map((player) => <button key={player.id} className="kick-chip" disabled={busy} onClick={() => void run(() => kickPlayer({ code: room.code, playerId, targetId: player.id }))} aria-label={`Exclure ${player.name}`}><UserX size={13}/> {player.name}</button>)}
+      </div>
+    : null
   const nextHeistButton = room.phase === 'result' && room.status === 'playing'
-    ? <button className="button button-primary full-button next-heist-button" disabled={!isHost || busy} onClick={() => void run(() => startNextHeist({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {isHost ? 'Distribuer le prochain casse' : 'En attente de l’hôte'} </button>
+    ? <><button className="button button-primary full-button next-heist-button" disabled={!isHost || busy} onClick={() => void run(() => startNextHeist({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {isHost ? 'Distribuer le prochain casse' : 'En attente de l’hôte'} </button>{manageTable}</>
     : null
   const restartButton = room.status === 'finished'
-    ? <button className="button button-primary full-button next-heist-button" disabled={!isHost || busy} onClick={() => void run(() => restartGame({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <RotateCcw size={16}/>} {isHost ? 'Nouvelle partie' : 'En attente de l’hôte pour rejouer'}</button>
+    ? <><button className="button button-primary full-button next-heist-button" disabled={!isHost || busy} onClick={() => void run(() => restartGame({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <RotateCcw size={16}/>} {isHost ? 'Nouvelle partie' : 'En attente de l’hôte pour rejouer'}</button>{manageTable}</>
     : null
   const realTable = isReal ? <RealCasinoTable round={room.round} notices={tokenToasts} scoreboard={heistScore('table')} lockedTokenForRound={(round) => lockedTokenForRound(room, round)} players={room.players} board={board} playerId={playerId} phase={room.phase} reveals={reveals} outcome={room.outcome} gameOver={room.status === 'finished'} nextPlayerId={turnPlayerId} revealOrder={revealOrder} openReveal={openReveal} canRevealOwn={canRevealHand || canRevealAfterAlarm} burningCard={burningCard} tokenPicker={tokenPicker} modifiers={tableModifiers} tableAction={nextHeistButton ?? restartButton} revealBusy={busy} onRevealHand={revealMyHand}/> : null
   const completedChecks = room.completedChallengeChecks ?? []
