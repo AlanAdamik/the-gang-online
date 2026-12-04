@@ -401,6 +401,11 @@ export const saveGameLog = mutation({
   },
 })
 
+// Players can come and go in the lobby, after a lost game, or between heists (cards are redealt each heist).
+function canChangePlayers(room: { status: string; phase?: string }) {
+  return room.status === 'lobby' || room.status === 'finished' || (room.status === 'playing' && room.phase === 'result')
+}
+
 export const createRoom = mutation({
   args: { playerId: v.string(), name: v.string() },
   returns: v.string(),
@@ -431,12 +436,27 @@ export const joinRoom = mutation({
   handler: async (ctx, { code, playerId, name }) => {
     const room = await getRoomByCode(ctx, code)
     if (!room) throw new Error('Aucune salle ne correspond à ce code.')
-    if (room.status !== 'lobby') throw new Error('Cette partie a déjà commencé.')
     if (room.players.some((player: { id: string }) => player.id === playerId)) return null
+    if (!canChangePlayers(room)) throw new Error('Cette partie a déjà commencé. Attendez la fin du casse en cours.')
     if (room.players.length >= 6) throw new Error('Cette salle est pleine. The Gang se joue jusqu’à 6 joueurs.')
+    const joinsLobby = room.status === 'lobby'
     await ctx.db.patch(room._id, {
-      players: [...room.players, { id: playerId, name: name.trim().slice(0, 20), ready: false, cards: [], tokenPicks: [] }],
+      players: [...room.players, { id: playerId, name: name.trim().slice(0, 20), ready: !joinsLobby, cards: [], tokenPicks: [] }],
     })
+    return null
+  },
+})
+
+export const kickPlayer = mutation({
+  args: { code: v.string(), playerId: v.string(), targetId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { code, playerId, targetId }) => {
+    const room = await getRoomByCode(ctx, code)
+    if (!room || room.hostId !== playerId) throw new Error('Seul l’hôte peut exclure un joueur.')
+    if (targetId === playerId) throw new Error('Vous ne pouvez pas vous exclure vous-même.')
+    if (!canChangePlayers(room)) throw new Error('Vous pouvez exclure un joueur entre deux casses.')
+    if (!room.players.some((player: { id: string }) => player.id === targetId)) return null
+    await ctx.db.patch(room._id, { players: room.players.filter((player: { id: string }) => player.id !== targetId) })
     return null
   },
 })
@@ -815,6 +835,7 @@ export const startNextHeist = mutation({
     const room = await getRoomByCode(ctx, code)
     if (!room || room.hostId !== playerId) throw new Error('Seul l’hôte peut distribuer le prochain casse.')
     if (room.status !== 'playing' || room.phase !== 'result') throw new Error('Le casse en cours ne peut pas encore être relancé.')
+    if (room.players.length < 2) throw new Error('Invitez au moins un autre joueur pour continuer.')
     let activeChallengeCards = room.activeChallengeCards ?? []
     let activeSpecialistCard: number | undefined
     let replacedChallenge: { removed: number; added: number } | undefined
