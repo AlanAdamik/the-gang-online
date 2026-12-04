@@ -95,6 +95,7 @@ export default defineSchema({
     gameLogId: v.optional(v.id('gameLogs')),
     hostId: v.string(),
     players: v.array(player),
+    spectators: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
     status: v.union(v.literal('lobby'), v.literal('playing'), v.literal('finished')),
     round: v.number(),
     createdAt: v.number(),

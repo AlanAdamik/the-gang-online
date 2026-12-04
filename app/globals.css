@@ -801,3 +801,5 @@ button.game-log-event { cursor: pointer; }
 @keyframes reveal-card-flip { from { opacity: 0; transform: perspective(500px) rotateY(90deg) translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 560px) { .reveal-popup { padding: 16px 16px 12px; } .reveal-popup-category { font-size: 26px; } .reveal-popup .playing-card { width: 70px; height: 100px; } .reveal-popup-best .mini-hand-card { width: 32px; height: 47px; flex-basis: 32px; } .reveal-popup-group + .reveal-popup-group { padding-left: 0; border-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .reveal-popup-card, .reveal-popup-layer { animation: none; } }
+
+.spectator-banner { display: flex; align-items: center; gap: 6px; margin: 6px 0; padding: 6px 10px; border-radius: 8px; font-size: 12px; background: rgba(0,0,0,.2); }
