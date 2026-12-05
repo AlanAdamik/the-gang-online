@@ -546,6 +546,7 @@ button.game-log-event { cursor: pointer; }
 .casino-revealed-hand-cards .card-corner small { font-size: 9px; }
 .casino-revealed-hand-cards .card-corner-bottom { top: auto; left: auto; right: 4px; bottom: 4px; }
 .casino-revealed-hand-cards .card-suit { font-size: 20px; }
+.hand-card { width: clamp(64px, 9vw, 96px); height: clamp(94px, 13.4vw, 140px); }
 .mini-hand-card { width: 56px; height: 82px; flex: 0 0 56px; }
 .mini-hand-card .card-corner { top: 5px; left: 6px; font-size: 13px; }
 .mini-hand-card .card-corner small { font-size: 11px; }
@@ -554,7 +555,6 @@ button.game-log-event { cursor: pointer; }
 .private-hand .card-corner { top: 5px; left: 5px; font-size: 13px; }
 .private-hand .card-corner small { font-size: 11px; }
 .private-hand .card-suit { font-size: 28px; }
-.hand-card { width: clamp(64px, 9vw, 96px); height: clamp(94px, 13.4vw, 140px); }
 @media (max-width: 460px) {
   .real-table-stage { min-height: 460px; }
   .casino-seat { width: min(118px, 32%); }
@@ -565,8 +565,8 @@ button.game-log-event { cursor: pointer; }
   .casino-board-cards { min-height: 72px; }
   .casino-board-cards .mini-hand-card { width: clamp(36px, 10vw, 46px); height: clamp(53px, 15vw, 68px); flex-basis: clamp(36px, 10vw, 46px); }
   .casino-board-cards .mini-hand-card .card-suit { font-size: 20px; }
-  .mini-hand-card { width: 44px; height: 64px; flex-basis: 44px; }
   .hand-card { width: 66px; height: 98px; }
+  .mini-hand-card { width: 44px; height: 64px; flex-basis: 44px; }
 }
 
 /* Showdown rows: one player per line, aligned columns for comparison */
