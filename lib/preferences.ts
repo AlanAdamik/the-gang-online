@@ -22,6 +22,7 @@ export const preferences = {
   playerName: { key: 'gang-player-name', fallback: '', parse: normalizePlayerName },
   cardTheme: choice<CardTheme>('gang-card-theme', 'minimal', ['minimal', 'classic']),
   displayMode: choice<DisplayMode>('gang-display-mode', 'real', ['text', 'real']),
+  handGuide: choice<'closed' | 'open'>('gang-hand-guide', 'closed', ['closed', 'open']),
   gameMode: choice<GameMode>('gang-game-mode', 'advanced', ['advanced', 'professional', 'master-thief']),
 }
 

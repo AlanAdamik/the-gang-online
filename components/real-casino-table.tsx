@@ -1,23 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { HelpCircle, LockOpen, Maximize, Minimize, Siren, X } from 'lucide-react'
+import { HelpCircle, LockOpen, Maximize, Minimize, Siren } from 'lucide-react'
+import { preferences, setPreference, usePreference } from '../lib/preferences'
+import { HandRankingsGuide } from './hand-rankings-guide'
 import { Card } from './playing-card'
 import { ShowdownHands, type ShowdownReveal } from './showdown-hands'
 import { TokenFlightLayer, seatAnchor, useTokenFlights } from './token-flights'
-
-const handRankings: [string, string][] = [
-  ['Quinte flush', '5 cartes qui se suivent, même couleur'],
-  ['Carré', '4 cartes de même valeur'],
-  ['Full', 'Un brelan + une paire'],
-  ['Couleur', '5 cartes de même couleur'],
-  ['Quinte', '5 cartes qui se suivent'],
-  ['Brelan', '3 cartes de même valeur'],
-  ['Double paire', '2 paires différentes'],
-  ['Paire', '2 cartes de même valeur'],
-  ['Carte haute', 'La plus haute carte seule'],
-]
 
 type CasinoPlayer = {
   id: string
@@ -76,55 +66,70 @@ function CardBack() {
 }
 
 export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, revealOrder = [], openReveal = false, canRevealOwn = false, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, settings, lockedTokenForRound, round }: RealCasinoTableProps) {
-  const stageRef = useRef<HTMLElement>(null)
+  const layoutRef = useRef<HTMLDivElement>(null)
+  const guideButtonRef = useRef<HTMLButtonElement>(null)
+  const guideHeadingRef = useRef<HTMLHeadingElement>(null)
+  const focusGuideOnOpen = useRef(false)
+  const guideId = useId()
   const surfaceRef = useRef<HTMLDivElement>(null)
   const { flights, receivingSeats, completeFlight } = useTokenFlights({ surfaceRef, players, round, active: phase === 'ranking' && Boolean(tokenPicker), color: roundColors[(round ?? 1) - 1] ?? 'red' })
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [showRankings, setShowRankings] = useState(false)
+  const showRankings = usePreference(preferences.handGuide) === 'open'
 
-  useEffect(() => {
-    if (!showRankings) return
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setShowRankings(false) }
-    document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
+  useLayoutEffect(() => {
+    if (showRankings && focusGuideOnOpen.current) {
+      focusGuideOnOpen.current = false
+      guideHeadingRef.current?.focus()
+    }
   }, [showRankings])
 
   useEffect(() => {
-    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === stageRef.current)
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === layoutRef.current)
     document.addEventListener('fullscreenchange', syncFullscreen)
     return () => document.removeEventListener('fullscreenchange', syncFullscreen)
   }, [])
 
+  function focusGuideButton() {
+    guideButtonRef.current?.focus()
+  }
+
+  function closeGuide() {
+    setPreference(preferences.handGuide, 'closed')
+    focusGuideButton()
+  }
+
+  function toggleGuide() {
+    if (showRankings) {
+      closeGuide()
+    } else {
+      focusGuideOnOpen.current = true
+      setPreference(preferences.handGuide, 'open')
+    }
+  }
+
   async function toggleFullscreen() {
-    const stage = stageRef.current
-    if (!stage) return
-    if (document.fullscreenElement === stage) await document.exitFullscreen()
-    else await stage.requestFullscreen()
+    const layout = layoutRef.current
+    if (!layout) return
+    try {
+      if (document.fullscreenElement === layout) await document.exitFullscreen()
+      else await layout.requestFullscreen?.()
+    } catch {
+      // The browser may reject the request. The fullscreenchange event controls the UI state.
+    }
   }
 
   const opponents = players.filter((player) => player.id !== playerId)
   const fullscreenLabel = isFullscreen ? 'Quitter le plein écran' : 'Passer en plein écran'
 
-  return <section ref={stageRef} className="real-table-stage" aria-label="Table de casino en direct">
-    {notices}
+  const stage = <section className="real-table-stage" aria-label="Table de casino en direct">
     {scoreboard && <div className="casino-table-scoreboard">{scoreboard}</div>}
     {settings}
     <button type="button" className="table-fullscreen-button" onClick={() => void toggleFullscreen()} aria-label={fullscreenLabel} title={fullscreenLabel}>
       {isFullscreen ? <Minimize size={17}/> : <Maximize size={17}/>}
     </button>
-    <button type="button" className="table-fullscreen-button table-help-button" onClick={() => setShowRankings((open) => !open)} aria-expanded={showRankings} aria-controls="hand-rankings-panel" aria-label="Afficher la force des mains" title="Force des mains">
-      <HelpCircle size={18}/>
+    <button ref={guideButtonRef} type="button" className="table-fullscreen-button table-help-button" onClick={toggleGuide} aria-expanded={showRankings} aria-controls={showRankings ? guideId : undefined} aria-label={showRankings ? 'Masquer la force des mains' : 'Afficher la force des mains'} title="Force des mains">
+      <HelpCircle size={18} aria-hidden="true"/>
     </button>
-    {showRankings && <div id="hand-rankings-panel" className="hand-rankings-panel" role="dialog" aria-label="Force des mains">
-      <div className="hand-rankings-header">
-        <strong>Force des mains</strong>
-        <button type="button" onClick={() => setShowRankings(false)} aria-label="Fermer la force des mains"><X size={14}/></button>
-      </div>
-      <ol>
-        {handRankings.map(([name, example]) => <li key={name}><span>{name}</span><small>{example}</small></li>)}
-      </ol>
-      <p>La plus forte en haut. Les égalités se départagent par la valeur des cartes (kickers) ; deux mains égales peuvent être dans n’importe quel ordre.</p>
-    </div>}
     <div ref={surfaceRef} className={`casino-table-surface ${tokenPicker ? 'casino-table-surface-picking' : ''} ${phase === 'result' && outcome ? `casino-table-surface-${outcome}` : ''}`}>
       <div className="casino-table-felt" aria-hidden="true" />
       {opponents.map((player, index) => {
@@ -187,4 +192,10 @@ export function RealCasinoTable({ players, board, playerId, phase, reveals, next
       <TokenFlightLayer flights={flights} onDone={completeFlight}/>
     </div>
   </section>
+
+  return <div ref={layoutRef} className={`casino-table-layout${showRankings ? ' is-guide-open' : ''}`}>
+    {notices}
+    {stage}
+    {showRankings && <HandRankingsGuide id={guideId} headingRef={guideHeadingRef} onClose={closeGuide} onReturn={focusGuideButton}/>}
+  </div>
 }
