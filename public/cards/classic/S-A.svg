@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-90 -90 180 180">
+  <defs>
+    <symbol id="SSA" viewBox="-600 -600 1200 1200" preserveAspectRatio="xMinYMid"><path d="M0 -500C100 -250 355 -100 355 185A150 150 0 0 1 55 185A10 10 0 0 0 35 185C35 385 85 400 130 500L-130 500C-85 400 -35 385 -35 185A10 10 0 0 0 -55 185A150 150 0 0 1 -355 185C-355 -100 -100 -250 0 -500Z"></path></symbol>
+  </defs>
+  <use xlink:href="#SSA" fill="black" height="164.8" width="164.8" x="-82.4" y="-82.4" stroke="black" stroke-width="100" stroke-dasharray="100,100" stroke-linecap="round"></use><use xlink:href="#SSA" fill="black" height="164.8" width="164.8" x="-82.4" y="-82.4" stroke="white" stroke-width="50"></use><use xlink:href="#SSA" fill="black" height="164.8" width="164.8" x="-82.4" y="-82.4"></use>
+</svg>
