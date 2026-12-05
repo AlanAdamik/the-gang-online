@@ -1,32 +1,13 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
-
-export type CardTheme = 'minimal' | 'classic'
-
-const storageKey = 'gang-card-theme'
-const listeners = new Set<() => void>()
-
-function readTheme(): CardTheme {
-  return window.localStorage.getItem(storageKey) === 'classic' ? 'classic' : 'minimal'
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  window.addEventListener('storage', listener)
-  return () => {
-    listeners.delete(listener)
-    window.removeEventListener('storage', listener)
-  }
-}
+import { preferences, setPreference, usePreference, type CardTheme } from '../lib/preferences'
 
 export function setCardTheme(theme: CardTheme) {
-  window.localStorage.setItem(storageKey, theme)
-  listeners.forEach((listener) => listener())
+  setPreference(preferences.cardTheme, theme)
 }
 
 export function useCardTheme() {
-  return useSyncExternalStore(subscribe, readTheme, () => 'minimal' as CardTheme)
+  return usePreference(preferences.cardTheme)
 }
 
 export function CardThemeToggle() {

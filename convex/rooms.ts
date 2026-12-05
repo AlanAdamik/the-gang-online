@@ -424,9 +424,13 @@ function promoteSpectators(room: { players: any[]; spectators?: { id: string; na
 }
 
 export const createRoom = mutation({
-  args: { playerId: v.string(), name: v.string() },
+  args: {
+    playerId: v.string(),
+    name: v.string(),
+    mode: v.optional(v.union(v.literal('advanced'), v.literal('professional'), v.literal('master-thief'))),
+  },
   returns: v.string(),
-  handler: async (ctx, { playerId, name }) => {
+  handler: async (ctx, { playerId, name, mode = 'advanced' }) => {
     let code = makeCode()
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const exists = await getRoomByCode(ctx, code)
@@ -441,7 +445,7 @@ export const createRoom = mutation({
       round: 1,
       createdAt: Date.now(),
       alarms: 0,
-      mode: 'advanced',
+      mode,
     })
     return code
   },
