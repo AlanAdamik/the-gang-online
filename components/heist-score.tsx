@@ -1,26 +1,19 @@
 'use client'
 
-import { useQuery } from 'convex/react'
 import { LockOpen, Siren } from 'lucide-react'
-import { api } from '../convex/_generated/api'
 
 type HeistScoreProps = {
-  code: string
-  playerId: string
+  wins: number
+  losses: number
   round: number
   phase?: 'ranking' | 'challenge' | 'reveal' | 'result'
-  alarms: number
   alarmLimit: number
   variant: 'table' | 'panel'
 }
 
 const roundColors = ['white', 'yellow', 'orange', 'red']
 
-export function HeistScore({ code, playerId, round, phase, alarms, alarmLimit, variant }: HeistScoreProps) {
-  const log = useQuery(api.rooms.getGameLog, { code, playerId })
-  const outcomes = (log?.events ?? []).filter((event) => event.type === 'heist_outcome')
-  const wins = outcomes.filter((event) => event.details.outcome === 'success').length
-  const losses = Math.max(alarms, outcomes.length - wins)
+export function HeistScore({ wins, losses, round, phase, alarmLimit, variant }: HeistScoreProps) {
   const heistNumber = wins + losses + (phase === 'result' ? 0 : 1)
   const phaseLabel = phase === 'reveal' ? 'Abattage' : phase === 'challenge' ? 'Contrôle' : phase === 'result' ? 'Résultat' : `Manche ${round} / 4`
 
