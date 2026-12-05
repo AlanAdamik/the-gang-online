@@ -15,7 +15,7 @@ const tokenHistoryEntry = v.object({
 const player = v.object({
   id: v.string(),
   name: v.string(),
-  ready: v.boolean(),
+  ready: v.optional(v.boolean()), // Legacy rooms may still store readiness.
   cards: v.array(v.number()),
   tokenPicks: v.optional(v.array(tokenPick)),
 })
