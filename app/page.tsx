@@ -5,6 +5,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { api } from '../convex/_generated/api'
 import { GameFlow } from '../components/game-flow'
 import { isValidConvexUrl } from '../lib/convex-url'
+import { getPreference, normalizePlayerName, preferences, setPreference } from '../lib/preferences'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Crown, DoorOpen, Heart, Link2, LoaderCircle, Spade, UserX, Users } from 'lucide-react'
 
 type Screen = 'home' | 'room'
@@ -35,7 +36,12 @@ function GamePage() {
       sessionStorage.setItem('gang-player-id', id)
     }
     setPlayerId(id)
-    setName(sessionStorage.getItem('gang-player-name') || '')
+    const savedName = getPreference(preferences.playerName)
+    const legacyName = normalizePlayerName(sessionStorage.getItem('gang-player-name') ?? '')
+    if (legacyName && (savedName || setPreference(preferences.playerName, legacyName))) {
+      sessionStorage.removeItem('gang-player-name')
+    }
+    setName(savedName || legacyName)
   }, [])
 
   useEffect(() => {
@@ -54,9 +60,9 @@ function GamePage() {
   }
 
   function saveName() {
-    const clean = name.trim().slice(0, 20)
+    const clean = normalizePlayerName(name)
     if (!clean) { setError('Indiquez votre nom pour rejoindre la table.'); return '' }
-    sessionStorage.setItem('gang-player-name', clean)
+    if (setPreference(preferences.playerName, clean)) sessionStorage.removeItem('gang-player-name')
     setName(clean)
     return clean
   }
@@ -65,7 +71,7 @@ function GamePage() {
     const clean = saveName()
     if (!clean || !playerId) return
     await act(async () => {
-      const code = await createRoom({ playerId, name: clean })
+      const code = await createRoom({ playerId, name: clean, mode: getPreference(preferences.gameMode) })
       setRoomCode(code)
       setScreen('room')
     })
