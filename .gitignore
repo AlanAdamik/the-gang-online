@@ -16,8 +16,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env files and local Convex data
 .env*
+.convex/
 
 # vercel
 .vercel

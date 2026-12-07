@@ -1,116 +1,68 @@
 # Contributing to The Gang — online
 
-Thanks for helping build our little online table! This guide covers the access and workflow for contributing from your own computer. For the architecture, game rules and coding conventions, read [AGENTS.md](./AGENTS.md) too.
+Follow this checklist in order. **JOINER** is the new contributor; **OWNER** is the person who manages the project. For architecture, rules and coding conventions, see [AGENTS.md](./AGENTS.md).
 
-## 1. Get access
+- [ ] **[JOINER]** Create a [GitHub](https://github.com/) account. A [Convex](https://dashboard.convex.dev/) account is optional for a local backend but needed for access to the shared project. Send the owner your GitHub username and, if applicable, the email used for Convex. Create a [Vercel](https://vercel.com/) account if you need dashboard access or a protected preview.
+- [ ] **[OWNER]** In GitHub repository **Settings → Collaborators**, invite the joiner. Check `main` branch protection/rulesets: the joiner needs write access and must satisfy any required checks or reviews to merge. On a personal repository, collaborators normally have push and merge access, subject to those rules.
+- [ ] **[OWNER]** If the joiner needs access to the shared Convex project, invite them as a **Developer** in [Convex team settings → Members](https://dashboard.convex.dev/team/settings/members), then share the team and project names. Developer access can read production data, so it is trusted access. Grant Project Admin only if direct production access is agreed upon.
+- [ ] **[OWNER]** Check that the existing Vercel project is linked to this repository. If the plan permits it, invite the joiner to the team/project for dashboard and deployment logs. Check whether preview links require authentication. Vercel Hobby does not include team collaboration features; plan limits and seats may have costs. If dashboard access is unavailable, the owner can inspect logs and share an allowed preview link. Never share personal accounts or deploy keys.
+- [ ] **[JOINER]** Accept the invitations. Install [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org/) (Node 24 LTS is a good choice), and [pnpm](https://pnpm.io/installation) (the repository specifies `12.3.4`). Set up [GitHub authentication](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github): use a credential manager or token for HTTPS, or SSH; GitHub account passwords do not work for Git operations. Make sure your Git commit email is associated with your GitHub account so Vercel can identify you.
+- [ ] **[JOINER]** Clone the repository and install dependencies:
 
-Ask the repository owner for the following, and send them your GitHub username and the email associated with your Convex account:
+  ```bash
+  git clone https://github.com/AlanAdamik/the-gang-online.git
+  cd the-gang-online
+  pnpm install --frozen-lockfile
+  ```
 
-| What you want to do | Access to request |
-| --- | --- |
-| Clone the repository and push branches | An invitation as a GitHub repository collaborator. Accept the invitation and set up [Git authentication](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github) (HTTPS with a personal access token or a credential manager, or SSH). |
-| Open PRs and merge them | Repository write access; merges must also satisfy any branch protection rules or required reviews. A collaborator can normally push and merge on a personal repository, subject to those rules. |
-| Develop and deploy backend changes safely | A [Convex](https://dashboard.convex.dev/) account and a **Developer** invitation to the project's Convex team. Ask the owner for the team and project names. Developer access can read production data, so it is still trusted access. |
-| View and troubleshoot Vercel deployments | A [Vercel](https://vercel.com/) account and, if the plan permits it, access to the existing Vercel team/project. Ask the owner for its name. A preview link may be accessible without dashboard access, depending on deployment protection. |
-| Deploy Convex changes to production manually | Project Admin access (or an appropriately scoped production deploy key), only if the owner agrees. This is separate from permission to merge a PR. |
+- [ ] **[JOINER]** Start an isolated **local Convex backend** (not production or someone else's dev deployment):
 
-Vercel team collaboration and Convex membership can depend on the plan and may incur costs. In particular, Vercel Hobby does not include team collaboration features; ask the owner to check the plan and deployment permissions rather than sharing their account. If access is blocked, the owner can inspect deployment logs and share an allowed preview link. GitHub commit author emails must also be associated with the contributor's GitHub account for Vercel to identify the author.
+  ```bash
+  pnpm exec convex dev
+  ```
 
-### Owner checklist
+  On a fresh setup, choose **Start without an account (run Convex locally)** when offered. If you prefer to link it to the existing project, sign in, select the team and project named by the owner, and choose a local deployment. If the project is already configured for a cloud deployment, create and select a local one with `pnpm exec convex deployment create local --select` (or `pnpm exec convex deployment select local` if you already created it), then run `pnpm exec convex dev` again. The CLI writes `.env.local`, generates types, and pushes the schema and functions. Keep it running: it also runs the local backend and syncs changes. Local data lives in the ignored `.convex/` directory. Do not edit `convex/_generated/` by hand; review and commit generated changes when appropriate. Never commit `.env.local`, local data or keys, or copy production credentials or another person's environment file.
+- [ ] **[JOINER]** In a second terminal, start the app:
 
-1. In GitHub, open the repository **Settings → Collaborators**, invite the contributor, and ask them to accept. Check any `main` branch protection/rulesets if they should be able to merge.
-2. In [Convex team settings → Members](https://dashboard.convex.dev/team/settings/members), invite them as a Developer. Share the team and project names, not your personal credentials. Grant Project Admin only if they need direct production access.
-3. Check that the existing Vercel project is linked to this repository, and invite the contributor if the team's plan supports it. Confirm whether preview links require Vercel authentication. Check the preview and production backend configuration described [below](#5-vercel-and-convex-previews).
-4. Agree on who handles production deployments. Merging to `main` deploys the frontend to production when the existing Vercel Git integration is configured; whether it also deploys Convex depends on the Vercel build configuration.
+  ```bash
+  pnpm dev
+  ```
 
-## 2. Install and clone
+  Open [http://localhost:3000](http://localhost:3000). Create a room and join from a separate browser profile or private session on the same computer, using the room code or invite link. Both sessions must use the same app and backend. Test readying up, starting a game and the flow you are changing. Stop each server with Ctrl+C when finished. If the app shows its setup screen, check that `NEXT_PUBLIC_CONVEX_URL` in `.env.local` is the local URL written by Convex (normally `http://127.0.0.1:3210`), then restart `pnpm dev`. Local backends have no public URL: use a preview to test with friends on other computers.
+- [ ] **[JOINER]** Start a feature branch from up-to-date `main`:
 
-Install [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org/) (Node 24 LTS is a good choice), and [pnpm](https://pnpm.io/installation) (this repository specifies pnpm `12.3.4` in `package.json`). Check `node --version` and `pnpm --version`.
+  ```bash
+  git switch main
+  git pull origin main
+  git switch -c v0/my-change
+  ```
 
-```bash
-git clone https://github.com/AlanAdamik/the-gang-online.git
-cd the-gang-online
-pnpm install --frozen-lockfile
-```
+  Make your changes. The server is the source of truth for game rules; **never expose private cards or hand details before official reveal**, including in logs and replays. See [AGENTS.md](./AGENTS.md) for the precise exceptions.
+- [ ] **[JOINER]** Test your change manually, including multiplayer and live log/replay behavior when relevant, then run:
 
-If HTTPS authentication fails, check that you accepted the GitHub invitation and authenticated Git. GitHub does not accept an account password for Git operations; use a credential manager or token, or clone with SSH instead.
+  ```bash
+  pnpm exec tsc --noEmit
+  pnpm build
+  ```
 
-## 3. Run and test locally
+  Also run `node --test tests/convex-url.test.mjs` to check the Convex URL validation. The separate type check matters because the Next.js build is configured to ignore TypeScript errors.
+- [ ] **[JOINER]** Inspect `git status` and `git diff`, then commit and push your branch:
 
-The frontend needs a Convex backend. Use your **own cloud development deployment**, not production or someone else's development deployment. It has its own data and is safe to experiment with.
+  ```bash
+  git add <files-you-changed>
+  git commit -m "Describe the change"
+  git push -u origin v0/my-change
+  ```
 
-1. From the repository directory, run:
+  Open a pull request from your branch into `main` on [GitHub](https://github.com/AlanAdamik/the-gang-online). Describe the change, how you tested it, and any schema, migration or deployment considerations; include screenshots for visual changes. Push additional commits to the same branch to update the PR. Do not push directly to `main`.
+- [ ] **[OWNER]** Keep the existing Vercel/Convex integration configured with separate Preview and Production `CONVEX_DEPLOY_KEY` values and this Vercel Build Command:
 
-   ```bash
-   pnpm exec convex dev
-   ```
+  ```bash
+  pnpm exec convex deploy --cmd 'pnpm build' --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL
+  ```
 
-2. Sign in when prompted. Select the existing team and project named by the owner and choose a **cloud** development deployment. The CLI creates/selects your dev deployment, writes the local deployment configuration and `NEXT_PUBLIC_CONVEX_URL` to `.env.local`, generates types, and pushes the schema and functions. Keep it running to sync backend changes automatically. If already configured for the wrong project, use `pnpm exec convex dev --configure` to select the correct one.
-3. In a second terminal, start the frontend:
-
-   ```bash
-   pnpm dev
-   ```
-
-4. Open [http://localhost:3000](http://localhost:3000). Create a room and test with another player using a separate browser profile or private browsing session. Join with the room code or invite link; try readying up, starting a game and playing through the affected flow. Both browser sessions must use the same local app and Convex deployment. Stop each server with Ctrl+C when finished.
-
-`NEXT_PUBLIC_CONVEX_URL` must be an `https://` Convex URL for this app. If the setup screen appears, check `.env.local`, confirm the URL is your dev deployment, and restart `pnpm dev` after changing it. The CLI normally supplies the URL; ask the owner if project selection or permissions fail. Do not copy production credentials or another person's `.env.local`. Environment files are git-ignored; never commit them or deploy keys.
-
-Before opening a PR, run:
-
-```bash
-pnpm exec tsc --noEmit
-pnpm build
-```
-
-There is currently no automated test script in `package.json`, so manually test the behavior you changed. `next.config.mjs` allows builds despite TypeScript errors, which is why the separate type check matters. For game-rule changes, check multiplayer behavior and the live log/replay; **never expose private cards or hand details before official reveal**. See [AGENTS.md](./AGENTS.md) for the precise exceptions and conventions.
-
-## 4. Branch, commit, and open a PR
-
-Start from an up-to-date `main` and work on a feature branch:
-
-```bash
-git switch main
-git pull origin main
-git switch -c v0/my-change
-```
-
-Make your changes, run the checks above, and inspect `git status` and `git diff` before staging. Then commit and push:
-
-```bash
-git add <files-you-changed>
-git commit -m "Describe the change"
-git push -u origin v0/my-change
-```
-
-On [GitHub](https://github.com/AlanAdamik/the-gang-online), open a pull request from your branch into `main`. Describe what changed, how you tested it, and any Convex schema, data migration, or deployment considerations. Include screenshots for visual changes. Push further commits to the same branch to update the PR.
-
-Wait for the Vercel preview and any required checks, test the preview, and ask for review when appropriate. Do not push directly to `main`: it is the production branch.
-
-## 5. Vercel and Convex previews
-
-If the existing Vercel project is connected to GitHub and configured for previews, a branch push should create a Vercel preview deployment. Find its URL in the PR's Vercel comment or deployment/check details, and share it with testers. Subsequent pushes create updated previews. A Vercel preview **does not automatically guarantee an isolated Convex backend**: confirm the backend before testing, especially if your PR changes `convex/`. Never test unfinished changes against production data.
-
-### Owner: set up isolated backend previews if needed
-
-The repository does not contain the Vercel dashboard settings, so verify the current setup before changing it. For the existing Convex project, the [Convex Vercel guide](https://docs.convex.dev/production/hosting/vercel#preview-deployments) describes this setup:
-
-1. In the Convex project settings, generate a **Preview** deploy key. In Vercel project **Settings → Environment Variables**, set `CONVEX_DEPLOY_KEY` to that key for **Preview only**. Keep the **Production** key scoped to **Production only**; never put a production key in Preview or share keys in chat or Git.
-2. In Vercel **Settings → Build and Deployment**, review the existing build command with the owner before changing it. For a manually configured Convex integration, the command can be:
-
-   ```bash
-   pnpm exec convex deploy --cmd 'pnpm build' --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL
-   ```
-
-   With the correct environment-scoped key, this deploys the matching Convex backend and supplies its URL to the Next.js build. If the project already uses a Vercel Marketplace integration, check its managed configuration first instead of duplicating or replacing it. Ensure no conflicting URL setting causes the frontend to point at production.
-3. Push a test branch, open its Vercel preview, and verify in the Convex dashboard that a separate preview deployment exists for that branch. Create a test room and confirm it is not in the production deployment. Preview data is separate and temporary; it may be deleted when the deployment expires. Configure any needed backend environment variables separately.
-
-If the preview is missing or fails, check the PR's deployment details, Vercel build logs, GitHub integration and commit author, project plan/access, environment scopes, and Convex deploy-key permissions. A PR from a fork may require owner authorization. If a preview is protected, ask the owner for access or an approved shareable link. Do not work around protection by exposing secrets.
-
-## 6. Deploying Convex and merging
-
-- **Development:** `pnpm exec convex dev` pushes backend changes to your selected dev deployment and keeps them in sync. For a one-off sync, use `pnpm exec convex dev --once`. Do not edit `convex/_generated/` by hand; review and commit generated changes when appropriate.
-- **Preview:** use the configured Vercel/Convex preview workflow above. Check that the PR's backend changes are actually deployed before testing.
-- **Production:** `pnpm exec convex deploy` can deploy to **production** even when your local configuration selects a dev deployment; its target also depends on `CONVEX_DEPLOY_KEY`. Do not run it casually. Coordinate with the owner, confirm the target, review schema/data compatibility and take any needed backup. Prefer the agreed production deployment workflow; check whether the Vercel production build deploys Convex or whether an authorized maintainer must do it separately. Never deploy an unmerged feature branch to production.
-
-Once reviews and required checks pass, a collaborator with permission may use **Merge pull request** on GitHub (subject to branch rules). Before clicking, confirm that the preview works and that the production frontend and backend deployment plan is understood. Merging to `main` may make the change live. After merging, check the production deployment status and smoke-test the live app; if anything fails, tell the owner rather than repeatedly redeploying or changing production data.
+  The key selects the corresponding Convex deployment; the command deploys its functions and supplies its URL to the Next.js build. Do not remove the command: the integration also supplies a default URL, which by itself does not isolate previews. Dashboard settings are not stored in the repository. See the [Convex Vercel guide](https://docs.convex.dev/production/hosting/vercel#preview-deployments) if they need to be restored. Configure any required backend environment variables separately. Preview data is separate and temporary; old Vercel deployments retain their old backend configuration until rebuilt.
+- [ ] **[JOINER]** Open the Vercel preview link from the PR comment or deployment/check details. Confirm with the owner in the Convex dashboard that the branch has a separate preview backend; create a test room and verify it is not in production. Test the change and share the preview with reviewers. A Vercel preview alone does **not** guarantee an isolated backend. If the deployment is missing or fails, ask the owner to check Vercel logs, GitHub integration, commit author, plan/access, environment scopes and Convex key permissions. Fork PRs may require owner authorization; protected previews may require access or an approved shareable link.
+- [ ] **[JOINER]** Request review and wait for required checks. Merging to `main` triggers the production Vercel build, which deploys the Convex backend too. Review schema/data compatibility with the owner and arrange any necessary backup. Never test unfinished changes against production data or deploy an unmerged feature branch to production.
+- [ ] **[OWNER]** Keep production deploy keys restricted to production. `pnpm exec convex deploy` can target **production** even if local configuration selects a dev deployment; its target also depends on `CONVEX_DEPLOY_KEY`. Do not run it casually: coordinate, confirm the target, and prefer the production Vercel build.
+- [ ] **[JOINER]** Once reviews, required checks and the deployment plan are in place, use **Merge pull request** if you have permission and the branch rules allow it. Check the production deployment status and smoke-test the live app. If anything fails, tell the owner rather than repeatedly redeploying or changing production data.

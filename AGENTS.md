@@ -66,13 +66,13 @@ This is the most important invariant of the project.
 
 ## Environment
 
-- `NEXT_PUBLIC_CONVEX_URL` — Convex deployment URL (must be `https://`). Without it the app shows a setup message instead of the game.
+- `NEXT_PUBLIC_CONVEX_URL` — Convex deployment URL. Use `https://` for hosted deployments; local development also accepts HTTP on localhost or loopback. Without a valid URL the app shows a setup message instead of the game.
 - `CONVEX_DEPLOY_KEY` — used to deploy Convex functions.
 - Never commit secrets; `.env*` is git-ignored.
 
 ## Workflow
 
-- Run locally with `pnpm dev`. After changing anything in `convex/`, deploy the functions (e.g. `npx convex deploy`) so the schema and mutations match the client, and keep `convex/_generated/` in sync.
+- Run `pnpm exec convex dev` for a local backend and `pnpm dev` for the frontend. The Convex CLI syncs changes in `convex/` to the selected development deployment and updates `convex/_generated/`. Preview and production builds deploy their matching Convex backend through Vercel. Do not use `convex deploy` casually: it can target production.
 - Work on a feature branch (`v0/<topic>`) and open a PR into `main`; don't push directly to `main` (it deploys to Vercel).
 - `next.config.mjs` has `typescript.ignoreBuildErrors: true`; still keep the code type-correct.
 
