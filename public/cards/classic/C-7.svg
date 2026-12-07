@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-88 -136 176 272">
+  <defs>
+    <symbol id="SC7" viewBox="-600 -600 1200 1200" preserveAspectRatio="xMinYMid"><path d="M30 150C35 385 85 400 130 500L-130 500C-85 400 -35 385 -30 150A10 10 0 0 0 -50 150A210 210 0 1 1 -124 -51A10 10 0 0 0 -110 -65A230 230 0 1 1 110 -65A10 10 0 0 0 124 -51A210 210 0 1 1 50 150A10 10 0 0 0 30 150Z" fill="black"></path></symbol>
+  </defs>
+  <use xlink:href="#SC7" height="70" width="70" x="-87.501" y="-135.588"></use><use xlink:href="#SC7" height="70" width="70" x="17.501" y="-135.588"></use><use xlink:href="#SC7" height="70" width="70" x="-87.501" y="-35"></use><use xlink:href="#SC7" height="70" width="70" x="17.501" y="-35"></use><use xlink:href="#SC7" height="70" width="70" x="-35" y="-85.294"></use><g transform="rotate(180)"><use xlink:href="#SC7" height="70" width="70" x="-87.501" y="-135.588"></use><use xlink:href="#SC7" height="70" width="70" x="17.501" y="-135.588"></use></g>
+</svg>

@@ -546,6 +546,7 @@ button.game-log-event { cursor: pointer; }
 .casino-revealed-hand-cards .card-corner small { font-size: 9px; }
 .casino-revealed-hand-cards .card-corner-bottom { top: auto; left: auto; right: 4px; bottom: 4px; }
 .casino-revealed-hand-cards .card-suit { font-size: 20px; }
+.hand-card { width: clamp(64px, 9vw, 96px); height: clamp(94px, 13.4vw, 140px); }
 .mini-hand-card { width: 56px; height: 82px; flex: 0 0 56px; }
 .mini-hand-card .card-corner { top: 5px; left: 6px; font-size: 13px; }
 .mini-hand-card .card-corner small { font-size: 11px; }
@@ -554,7 +555,6 @@ button.game-log-event { cursor: pointer; }
 .private-hand .card-corner { top: 5px; left: 5px; font-size: 13px; }
 .private-hand .card-corner small { font-size: 11px; }
 .private-hand .card-suit { font-size: 28px; }
-.hand-card { width: clamp(64px, 9vw, 96px); height: clamp(94px, 13.4vw, 140px); }
 @media (max-width: 460px) {
   .real-table-stage { min-height: 460px; }
   .casino-seat { width: min(118px, 32%); }
@@ -565,8 +565,8 @@ button.game-log-event { cursor: pointer; }
   .casino-board-cards { min-height: 72px; }
   .casino-board-cards .mini-hand-card { width: clamp(36px, 10vw, 46px); height: clamp(53px, 15vw, 68px); flex-basis: clamp(36px, 10vw, 46px); }
   .casino-board-cards .mini-hand-card .card-suit { font-size: 20px; }
-  .mini-hand-card { width: 44px; height: 64px; flex-basis: 44px; }
   .hand-card { width: 66px; height: 98px; }
+  .mini-hand-card { width: 44px; height: 64px; flex-basis: 44px; }
 }
 
 /* Showdown rows: one player per line, aligned columns for comparison */
@@ -683,19 +683,70 @@ button.game-log-event { cursor: pointer; }
 /* Card theme: classic */
 .game-toggle-row { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .game-toggle-row .game-view-toggle { align-self: auto; }
-.hand-card.card-classic { overflow: hidden; }
-.card-classic .card-pips, .card-classic .card-face-art { position: absolute; inset: 16% 18%; display: block; pointer-events: none; }
-.card-classic .card-pips > span { position: absolute; transform: translate(-50%, -50%); font-size: clamp(7px, 1.1em, 18px); line-height: 1; }
-.card-classic .card-pips > span.is-flipped { transform: translate(-50%, -50%) rotate(180deg); }
-.card-classic .card-pips-ace > span { font-size: 2.6em; }
-.card-classic { font-size: 14px; }
-.mini-hand-card.card-classic { font-size: 9px; }
-.casino-pocket-cards .card-classic, .casino-revealed-hand-cards .card-classic, .showdown-hands .card-classic { font-size: 7px; }
-.casino-pocket-cards-own .card-classic, .casino-board-cards .card-classic { font-size: 10px; }
-.card-classic .card-corner { z-index: 2; }
-.card-classic .card-face-art { inset: 7% 1.6em; border: 1px solid currentColor; border-radius: 2px; overflow: hidden; background: #f6efe0; }
-.card-classic .card-face-art img { object-fit: cover; }
-.card-classic .card-face-suit { position: absolute; z-index: 1; top: 2px; right: 3px; font-size: 1.2em; line-height: 1; text-shadow: 0 0 3px #fffdf7, 0 0 3px #fffdf7; }
+.hand-card.card-classic {
+  container-type: inline-size;
+  overflow: hidden;
+  color: #141414;
+  background: #fffdf8;
+}
+.hand-card.red-card.card-classic { color: #a91426; }
+.classic-index {
+  position: absolute;
+  top: 4%;
+  left: 3%;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 18%;
+  font: 800 clamp(9px, 22cqw, 21px)/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+}
+.classic-index-ten { font-size: clamp(8px, 17cqw, 17px); }
+.classic-index-bottom { inset: auto 3% 4% auto; transform: rotate(180deg); }
+.classic-index svg, .classic-compact-pip { fill: currentColor; stroke-width: 1.5; }
+.classic-index svg { width: clamp(6px, 15cqw, 14px); height: auto; }
+.classic-art {
+  position: absolute;
+  inset: 9% 22%;
+  width: 56%;
+  height: 82%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.classic-art-court {
+  inset: 50% auto auto 50%;
+  width: 58%;
+  height: auto;
+  aspect-ratio: 164.8 / 260.8;
+  outline: 1px solid #c1a473;
+  outline-offset: -1px;
+  transform: translate(-50%, -50%);
+}
+.classic-compact-pip { display: none; }
+/* At 21 px, a single horizontal index gives the rank and suit enough room. */
+@container (width < 32px) {
+  .classic-index {
+    inset: 5% 0 auto;
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    width: auto;
+    gap: 1px;
+    font-size: clamp(9px, 42cqw, 12px);
+  }
+  .classic-index svg { width: clamp(7px, 30cqw, 9px); }
+  .classic-index-bottom, .classic-art:not(.classic-art-court) { display: none; }
+  .classic-art-court { inset: 41% 15% 6%; width: 70%; height: 53%; outline: none; transform: none; }
+  .classic-compact-pip {
+    display: block;
+    position: absolute;
+    top: 44%;
+    left: 25%;
+    width: 50%;
+    height: 44%;
+  }
+}
 
 /* Locked tokens: inverted colours like the physical game */
 .rank-token.is-locked, .real-mode .rank-token.is-locked { border-color: #e7d39a; color: #e7d39a; background: #161512; opacity: 1; }
