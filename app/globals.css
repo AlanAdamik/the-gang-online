@@ -767,10 +767,35 @@ button.game-log-event { cursor: pointer; }
 
 .kick-button { display: inline-flex; align-items: center; justify-content: center; margin-left: 8px; padding: 6px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); background: transparent; color: inherit; cursor: pointer; opacity: .7; }
 .kick-button:hover:not(:disabled) { opacity: 1; background: rgba(180,40,40,.12); }
-.table-manage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
-.table-manage > span { flex-basis: 100%; opacity: .85; }
-.kick-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: inherit; font-size: 12px; cursor: pointer; }
-.kick-chip:hover:not(:disabled) { background: rgba(180,40,40,.5); }
+.table-settings-button { right: 106px; }
+.casino-table-scoreboard { right: 152px; }
+@media (max-width: 960px) { .casino-table-scoreboard { right: 14px; } }
+.table-settings-panel-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid #d9d2c4; border-radius: 999px; color: #214a3d; background: #fffdf8; font-size: 11px; font-weight: 700; cursor: pointer; }
+.table-settings-panel-button:hover { background: #e8eee8; }
+.table-settings-dialog { position: fixed; inset: 0; width: min(420px, calc(100% - 32px)); max-height: min(680px, calc(100% - 32px)); margin: auto; padding: 22px; overflow-y: auto; border: 1px solid #a48b5f; border-radius: 14px; color: #f7f3e8; background: #142f28; box-shadow: 0 18px 55px #0009; }
+.table-settings-dialog::backdrop { background: #071510b8; }
+.table-settings-heading, .table-settings-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.table-settings-kicker, .table-settings-invite span { color: #c2b18b; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.table-settings-heading h2 { margin: 3px 0 0; color: #fffaf0; font: 400 24px Georgia, serif; }
+.table-settings-close { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #d4bd8a66; border-radius: 50%; color: #f6e9c9; background: transparent; cursor: pointer; }
+.table-settings-invite { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0; padding: 12px; border: 1px solid #d4bd8a55; border-radius: 9px; background: #0c241e; }
+.table-settings-invite > div { display: flex; flex-direction: column; gap: 3px; }
+.table-settings-invite strong { color: #fffaf0; font-size: 20px; letter-spacing: .12em; }
+.table-settings-invite button, .table-settings-kick, .table-settings-confirm button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; border: 1px solid #d4bd8a88; border-radius: 7px; color: #f7f3e8; background: #254a3c; font-size: 12px; cursor: pointer; }
+.table-settings-invite button:hover, .table-settings-kick:hover, .table-settings-confirm button:hover, .table-settings-close:hover { background: #315c4d; }
+.table-settings-list-heading { margin: 16px 0 8px; color: #e4d7b8; font-size: 12px; }
+.table-settings-list-heading span { color: #b6aa90; }
+.table-settings-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.table-settings-player { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 6px 9px; border-radius: 7px; background: #ffffff0a; }
+.table-settings-player-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 700; }
+.table-settings-player-name small { display: inline-flex; align-items: center; gap: 3px; color: #c6b488; font-size: 10px; font-weight: 600; }
+.table-settings-kick { flex-shrink: 0; color: #f4c3b5; border-color: #b9786b66; background: transparent; }
+.table-settings-confirm { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11px; }
+.table-settings-confirm button { padding: 5px; }
+.table-settings-hint, .table-settings-error { margin: 14px 0 0; color: #c9c7b3; font-size: 12px; line-height: 1.5; }
+.table-settings-error { color: #ffb6a5; }
+.table-settings-dialog button:focus-visible, .table-settings-panel-button:focus-visible { outline: 2px solid #f0d597; outline-offset: 3px; }
+.table-settings-dialog button:disabled { opacity: .5; cursor: not-allowed; }
 
 .reveal-popup-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: #06130f59; animation: reveal-layer-in .3s ease both; }
 .reveal-popup { position: fixed; top: 50%; left: 50%; display: flex; flex-direction: column; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 20px 28px 16px; border-radius: 12px; background: #163b30f5; color: #fff8e8; text-align: center; box-shadow: 0 0 0 2px #d0b47a, 0 0 60px #d0b47a66, 0 20px 50px #06130fcc; pointer-events: auto; transform: translate(-50%, -50%); transform-origin: center; }
