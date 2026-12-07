@@ -17,9 +17,9 @@ We're a bunch of developers who love the cooperative card game *The Gang*, but w
 
 ## Classic card art
 
-The classic theme uses Adrian Kennard?s CC0 playing-card illustrations, adapted from the [SVG sources for @letele/playing-cards](https://github.com/letele/playing-cards/tree/865a78eb940c1232e4b21523577c8fca52f694fe/assets). The assets in [public/cards/classic](./public/cards/classic) use suit-first names such as `H-Q.svg`.
+The classic theme uses Adrian Kennard's CC0 playing-card illustrations, adapted from the [SVG sources for @letele/playing-cards](https://github.com/letele/playing-cards/tree/865a78eb940c1232e4b21523577c8fca52f694fe/assets). The assets in [public/cards/classic](./public/cards/classic) use suit-first names such as `H-Q.svg`.
 
-To customize a court portrait, open its SVG and replace the contents of `<g id="head">` with an illustration or an embedded image positioned in the card?s viewBox. Use the bounds in `head-area` to cover the portrait opening. The card draws that group twice, rotating the second instance by 180 degrees.
+To customize a court portrait, open its SVG and replace the contents of `<g id="head">` with an illustration or an embedded image positioned in the card's viewBox. Use the bounds in `head-area` to cover the portrait opening. The card draws that group twice, rotating the second instance by 180 degrees.
 
 ## Tech
 
