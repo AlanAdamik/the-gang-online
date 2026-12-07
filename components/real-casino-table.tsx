@@ -46,6 +46,7 @@ type RealCasinoTableProps = {
   onRevealHand: () => void
   notices?: ReactNode
   scoreboard?: ReactNode
+  settings?: ReactNode
   lockedTokenForRound?: (round: number) => number | null
   round?: number
 }
@@ -74,7 +75,7 @@ function CardBack() {
   return <div className="casino-card-back" aria-label="Carte face cachée"><span>✳</span></div>
 }
 
-export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, revealOrder = [], openReveal = false, canRevealOwn = false, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, lockedTokenForRound, round }: RealCasinoTableProps) {
+export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, revealOrder = [], openReveal = false, canRevealOwn = false, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, settings, lockedTokenForRound, round }: RealCasinoTableProps) {
   const stageRef = useRef<HTMLElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const { flights, receivingSeats, completeFlight } = useTokenFlights({ surfaceRef, players, round, active: phase === 'ranking' && Boolean(tokenPicker), color: roundColors[(round ?? 1) - 1] ?? 'red' })
@@ -107,6 +108,7 @@ export function RealCasinoTable({ players, board, playerId, phase, reveals, next
   return <section ref={stageRef} className="real-table-stage" aria-label="Table de casino en direct">
     {notices}
     {scoreboard && <div className="casino-table-scoreboard">{scoreboard}</div>}
+    {settings}
     <button type="button" className="table-fullscreen-button" onClick={() => void toggleFullscreen()} aria-label={fullscreenLabel} title={fullscreenLabel}>
       {isFullscreen ? <Minimize size={17}/> : <Maximize size={17}/>}
     </button>
