@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../convex/_generated/api'
 import { GameFlow } from '../components/game-flow'
+import { isValidConvexUrl } from '../lib/convex-url'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Crown, DoorOpen, Heart, Link2, LoaderCircle, Spade, UserX, Users } from 'lucide-react'
 
 type Screen = 'home' | 'room'
@@ -157,17 +158,7 @@ function GamePage() {
 }
 
 export default function Page() {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
-  let hasValidConvexUrl = false
-  if (convexUrl) {
-    try {
-      hasValidConvexUrl = new URL(convexUrl).protocol === 'https:'
-    } catch {
-      hasValidConvexUrl = false
-    }
-  }
-
-  if (!hasValidConvexUrl) {
+  if (!isValidConvexUrl(process.env.NEXT_PUBLIC_CONVEX_URL)) {
     return (
       <main className="game-shell">
         <header className="topbar">
@@ -179,7 +170,7 @@ export default function Page() {
         <section className="service-message" role="status">
           <span className="section-kicker">UNE DERNIÈRE ÉTAPE</span>
           <h1>La table est presque <em>prête.</em></h1>
-          <p>Définissez <code>NEXT_PUBLIC_CONVEX_URL</code> sur <code>https://clever-ram-410.convex.cloud</code> dans l’environnement du projet Vercel, puis redéployez.</p>
+          <p>Configurez <code>NEXT_PUBLIC_CONVEX_URL</code> avec l’adresse de votre déploiement Convex, puis redémarrez l’application. En production, l’adresse doit utiliser HTTPS.</p>
         </section>
       </main>
     )

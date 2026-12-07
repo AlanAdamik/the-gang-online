@@ -23,7 +23,7 @@ We're a bunch of developers who love the cooperative card game *The Gang*, but w
 
 ## Running it locally
 
-Install dependencies, then run a personal Convex development deployment and the Next.js app in separate terminals:
+Install dependencies, then run a local Convex development deployment and the Next.js app in separate terminals. On first setup, choose a local Convex deployment:
 
 ```bash
 pnpm install
