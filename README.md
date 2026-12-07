@@ -23,14 +23,19 @@ We're a bunch of developers who love the cooperative card game *The Gang*, but w
 
 ## Running it locally
 
+Install dependencies, then run a personal Convex development deployment and the Next.js app in separate terminals:
+
 ```bash
 pnpm install
-# set NEXT_PUBLIC_CONVEX_URL (and CONVEX_DEPLOY_KEY to deploy functions) in .env.local
+pnpm exec convex dev
+```
+
+```bash
 pnpm dev
 ```
 
-After changing anything in `convex/`, deploy the Convex functions (for example `npx convex deploy`).
+See the [contributor guide](./CONTRIBUTING.md) for access, setup, testing and deployments. Avoid running `convex deploy` for local development: it can deploy to production.
 
 ## Contributing
 
-It's a hobby project among friends. See [`AGENTS.md`](./AGENTS.md) for architecture, the rules as implemented, and the conventions we follow. The main one: **never leak a player's private cards**.
+It's a hobby project among friends. Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md), then see [`AGENTS.md`](./AGENTS.md) for architecture, the rules as implemented, and the conventions we follow. The main one: **never leak a player's private cards**.
