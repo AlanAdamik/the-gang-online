@@ -57,7 +57,7 @@ This is the most important invariant of the project.
 
 - **UI language is French.** All user-facing strings (buttons, errors thrown by Convex mutations, log notes) are in French, using typographic apostrophes (`’`). Code, identifiers and comments are in English.
 - Keep `layout.tsx` as `lang="fr"`.
-- Player identity is a random UUID in `sessionStorage` (`gang-player-id`, `gang-player-name`) — there is no auth by design. The card theme preference uses `localStorage` (`gang-card-theme`); that is the only intended client storage.
+- Player identity is a random UUID in `sessionStorage` (`gang-player-id`) — there is no auth by design. The submitted player name, card theme, table layout, and preferred mode use `localStorage` via `lib/preferences.ts`.
 - Use Convex `useQuery` / `useMutation` for data; do not fetch in `useEffect`.
 - Validate every mutation argument with `convex/values` validators and check room membership / host role server-side.
 - Visual direction: warm green felt casino table, chips and playing cards. Toasts sit bottom-right; the heist score must not overlap table buttons; face-card art must stay clear of corner indexes.

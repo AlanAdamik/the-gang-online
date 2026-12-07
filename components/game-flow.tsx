@@ -8,6 +8,7 @@ import { RealCasinoTable } from './real-casino-table'
 import { GameLogPanel } from './game-log'
 import { ShowdownHands } from './showdown-hands'
 import { CardThemeToggle } from './card-theme'
+import { preferences, setPreference, usePreference, type GameMode } from '../lib/preferences'
 import { HeistScore } from './heist-score'
 import { Check, Eye, Flame, LoaderCircle, Lock, RotateCcw, Shield, Sparkles, UserX, X } from 'lucide-react'
 import { centerAnchor } from './token-flights'
@@ -158,7 +159,7 @@ function TokenHistory({ room }: { room: GameFlowProps['room'] }) {
 
 export function GameFlow({ room, playerId }: GameFlowProps) {
   const [busy, setBusy] = useState(false)
-  const [displayMode, setDisplayMode] = useState<'text' | 'real'>('real')
+  const displayMode = usePreference(preferences.displayMode)
   const [burningCard, setBurningCard] = useState(false)
   const previousBoardLength = useRef(room.communityCards?.length ?? 0)
   const [error, setError] = useState('')
@@ -208,8 +209,8 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const viewModeToggle = <div className="game-toggle-row">
     <div className="game-view-toggle" role="group" aria-label="Choisir l’affichage de la partie">
       <span>AFFICHAGE</span>
-      <button type="button" aria-pressed={displayMode === 'text'} onClick={() => setDisplayMode('text')}>Texte</button>
-      <button type="button" aria-pressed={displayMode === 'real'} onClick={() => setDisplayMode('real')}>Table réelle</button>
+      <button type="button" aria-pressed={displayMode === 'text'} onClick={() => setPreference(preferences.displayMode, 'text')}>Texte</button>
+      <button type="button" aria-pressed={displayMode === 'real'} onClick={() => setPreference(preferences.displayMode, 'real')}>Table réelle</button>
     </div>
     <CardThemeToggle/>
   </div>
@@ -290,6 +291,13 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     finally { setBusy(false) }
   }
 
+  function selectMode(mode: GameMode) {
+    void run(async () => {
+      await chooseMode({ code: room.code, playerId, mode })
+      setPreference(preferences.gameMode, mode)
+    })
+  }
+
   const stageMessage = room.round === 1
     ? 'Utilisez vos deux cartes privées pour décider de votre place.'
     : room.round === 2
@@ -305,7 +313,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
         <span className="section-kicker">CHOISISSEZ VOTRE CASSE</span>
         <h2>Choisissez une difficulté<br/>pour la <em>bande.</em></h2>
         {isHost ? <label className="mode-picker">Mode de jeu
-          <select value={room.mode ?? 'advanced'} disabled={busy} onChange={(event) => void run(() => chooseMode({ code: room.code, playerId, mode: event.target.value as 'advanced' | 'professional' | 'master-thief' }))}>
+          <select value={room.mode ?? 'advanced'} disabled={busy} onChange={(event) => selectMode(event.target.value as GameMode)}>
             <option value="advanced">Avancé</option>
             <option value="professional">Professionnel</option>
             <option value="master-thief">Maître voleur</option>
