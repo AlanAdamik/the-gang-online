@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useMutation } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import { api } from '../convex/_generated/api'
 import { Card } from './playing-card'
 import { RealCasinoTable } from './real-casino-table'
@@ -13,10 +13,13 @@ import { HeistScore } from './heist-score'
 import { TableSettings } from './table-settings'
 import { Check, Eye, Flame, LoaderCircle, Lock, RotateCcw, Shield, Sparkles, X } from 'lucide-react'
 import { centerAnchor } from './token-flights'
+import type { TableAudio } from '../lib/table-audio'
+import { SoundToggle, useTableSound } from './table-sound'
 
 type GameFlowProps = {
   room: {
     code: string
+    gameLogId?: string
     hostId: string
     status: 'lobby' | 'playing' | 'finished'
     round: number
@@ -41,6 +44,7 @@ type GameFlowProps = {
     players: { id: string; name: string; cards: number[]; tokenPicks?: { round: number; value: number }[] }[]
   }
   playerId: string
+  audio: TableAudio
 }
 
 const challengeNames = ['Accès rapide', 'Capteurs sonores', 'Détecteur de mouvement', 'Scanner rétinien', 'Fuite précipitée', 'Conduit d’aération', 'Rayons laser', 'Panne de courant', 'Scanner d’empreintes', 'Caméras de surveillance']
@@ -158,7 +162,7 @@ function TokenHistory({ room }: { room: GameFlowProps['room'] }) {
   </section>
 }
 
-export function GameFlow({ room, playerId }: GameFlowProps) {
+export function GameFlow({ room, playerId, audio }: GameFlowProps) {
   const [busy, setBusy] = useState(false)
   const displayMode = usePreference(preferences.displayMode)
   const [burningCard, setBurningCard] = useState(false)
@@ -174,6 +178,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const startNextHeist = useMutation(api.rooms.startNextHeist)
   const revealHandRanking = useMutation(api.rooms.revealHandRanking)
   const restartGame = useMutation(api.rooms.restartGame)
+  const log = useQuery(api.rooms.getGameLog, { code: room.code, playerId })
   const isHost = room.hostId === playerId
   const me = room.players.find((player) => player.id === playerId)
   const isSpectator = !me
@@ -190,6 +195,12 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
   const nextPlayer = room.players.find((player) => player.id === revealOrder[reveals.length])
   const board = room.communityCards ?? []
   const activeChallenges = room.activeChallengeCards ?? []
+  const isReal = displayMode === 'real'
+  const canRevealHand = room.phase === 'reveal' && nextPlayer?.id === playerId
+  const sound = useTableSound({ audio, room, events: log?.events, playerId, myTurn: canRevealHand, realTable: isReal })
+  const outcomes = log?.events.filter((event) => event.type === 'heist_outcome') ?? []
+  const wins = outcomes.filter((event) => event.details.outcome === 'success').length
+  const losses = Math.max(room.alarms ?? 0, outcomes.length - wins)
 
   useEffect(() => {
     const cardsWereDealt = board.length > previousBoardLength.current
@@ -214,6 +225,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     </div>
     <CardThemeToggle/>
     {displayMode === 'text' && room.status !== 'lobby' && <TableSettings code={room.code} hostId={room.hostId} playerId={playerId} players={room.players} spectators={room.spectators} canKickPlayers={room.phase === 'result' || room.status === 'finished'} variant="panel"/>}
+    {!isReal && <SoundToggle {...sound}/>}
   </div>
   const showStealNotice = room.phase === 'ranking' && stealNotice && dismissedStealNoticeAt !== stealNotice.createdAt
   const colorName = roundColors[room.round - 1] ?? 'red'
@@ -237,7 +249,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     })
   }
   const alarmLimit = room.mode === 'master-thief' ? 2 : 3
-  const heistScore = (variant: 'table' | 'panel') => <HeistScore code={room.code} playerId={playerId} round={room.round} phase={room.phase} alarms={room.alarms ?? 0} alarmLimit={alarmLimit} variant={variant}/>
+  const heistScore = (variant: 'table' | 'panel') => <HeistScore wins={wins} losses={losses} round={room.round} phase={room.phase} alarmLimit={alarmLimit} variant={variant}/>
   const tokenPicker = room.phase === 'ranking' && !isSpectator ? <div className={`token-picker token-picker-${colorName}`}>
     <div className="token-picker-heading"><strong>Où vous situez-vous ?</strong><span>1 = le plus faible · {room.players.length} = le plus fort</span></div>
     <div className="token-options">{availableTokens.map((value) => {
@@ -256,14 +268,12 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     })}</div>
     <p className="token-note">{currentPick ? `Vous avez le jeton ${currentPick.value}. Vous pouvez changer tant que tout le monde n’a pas classé.` : 'Choisissez un jeton libre, ou prenez-en un à son détenteur : il devra en choisir un autre.'}</p>
   </div> : null
-  const canRevealHand = room.phase === 'reveal' && nextPlayer?.id === playerId
   const openReveal = room.phase === 'result' && room.outcome === 'failed'
   const canRevealAfterAlarm = openReveal && revealOrder.includes(playerId) && !reveals.some((reveal) => reveal.playerId === playerId)
   const turnPlayerId = room.phase === 'reveal' ? nextPlayer?.id : undefined
   const revealMyHand = () => void run(() => revealNextHand({ code: room.code, playerId }))
   const showdownHands = <ShowdownHands reveals={reveals} players={room.players} revealOrder={revealOrder} viewerId={playerId} nextPlayerId={turnPlayerId} openReveal={openReveal} boardSize={board.length} variant="panel"/>
   const tableModifiers = <TableModifiers room={room} busy={busy} onUseGetawayDriver={() => void run(() => revealHandRanking({ code: room.code, playerId }))}/>
-  const isReal = displayMode === 'real'
   const spectatorBanner = isSpectator
     ? <p className="spectator-banner" role="status"><Eye size={14}/> Vous regardez la partie en spectateur. Vous jouerez dès le prochain casse s’il reste une place.</p>
     : (room.spectators?.length ?? 0) > 0
@@ -276,7 +286,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
     ? <button className="button button-primary full-button next-heist-button" disabled={!isHost || busy} onClick={() => void run(() => restartGame({ code: room.code, playerId }))}>{busy ? <LoaderCircle className="spin" size={16}/> : <RotateCcw size={16}/>} {isHost ? 'Nouvelle partie' : 'En attente de l’hôte pour rejouer'}</button>
     : null
   const settings = <TableSettings code={room.code} hostId={room.hostId} playerId={playerId} players={room.players} spectators={room.spectators} canKickPlayers={room.phase === 'result' || room.status === 'finished'} variant="table"/>
-  const realTable = isReal ? <RealCasinoTable round={room.round} notices={tokenToasts} scoreboard={heistScore('table')} settings={settings} lockedTokenForRound={(round) => lockedTokenForRound(room, round)} players={room.players} board={board} playerId={playerId} phase={room.phase} reveals={reveals} outcome={room.outcome} gameOver={room.status === 'finished'} nextPlayerId={turnPlayerId} revealOrder={revealOrder} openReveal={openReveal} canRevealOwn={canRevealHand || canRevealAfterAlarm} burningCard={burningCard} tokenPicker={tokenPicker} modifiers={tableModifiers} tableAction={nextHeistButton ?? restartButton} revealBusy={busy} onRevealHand={revealMyHand}/> : null
+  const realTable = isReal ? <RealCasinoTable round={room.round} notices={tokenToasts} scoreboard={heistScore('table')} settings={settings} soundToggle={<SoundToggle {...sound} toolbar/>} lockedTokenForRound={(round) => lockedTokenForRound(room, round)} players={room.players} board={board} playerId={playerId} phase={room.phase} reveals={reveals} outcome={room.outcome} gameOver={room.status === 'finished'} nextPlayerId={turnPlayerId} revealOrder={revealOrder} openReveal={openReveal} canRevealOwn={canRevealHand || canRevealAfterAlarm} burningCard={burningCard} tokenPicker={tokenPicker} modifiers={tableModifiers} tableAction={nextHeistButton ?? restartButton} revealBusy={busy} onRevealHand={revealMyHand}/> : null
   const completedChecks = room.completedChallengeChecks ?? []
   const currentChallengeCheck = (room.challengeChecks ?? []).find((id) => !completedChecks.includes(id))
 
@@ -304,6 +314,7 @@ export function GameFlow({ room, playerId }: GameFlowProps) {
 
   if (room.status === 'lobby') {
     return <section className="hand-panel">
+      <div className="game-toggle-row"><SoundToggle {...sound}/></div>
       <div className="table-waiting">
         <div className="waiting-icon"><Sparkles size={24}/></div>
         <span className="section-kicker">CHOISISSEZ VOTRE CASSE</span>

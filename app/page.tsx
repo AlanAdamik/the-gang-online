@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../convex/_generated/api'
 import { GameFlow } from '../components/game-flow'
+import { useRoomAudio } from '../components/table-sound'
 import { isValidConvexUrl } from '../lib/convex-url'
 import { getPreference, normalizePlayerName, preferences, setPreference } from '../lib/preferences'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Crown, DoorOpen, Heart, Link2, LoaderCircle, Spade, UserX, Users } from 'lucide-react'
 
 type Screen = 'home' | 'room'
 function GamePage() {
+  const audio = useRoomAudio()
   const [screen, setScreen] = useState<Screen>('home')
   const [playerId, setPlayerId] = useState('')
   const [name, setName] = useState('')
@@ -160,7 +162,7 @@ function GamePage() {
                 ) : <p className="host-hint">L’hôte lance la partie.</p>
               )}
             </section>}
-            <GameFlow room={room} playerId={playerId} />
+            <GameFlow key={room.code} room={room} playerId={playerId} audio={audio} />
           </div>{!isActiveGame && <div className="room-footer"><span><span className="online-dot"/> {room.status === 'lobby' ? 'Salle ouverte' : 'Partie en cours'}</span><span>THE GANG <span className="brand-period">.</span> &nbsp;JOUEZ FAIR-PLAY, JOUEZ ENSEMBLE</span></div>}
         </>}
       </section>}

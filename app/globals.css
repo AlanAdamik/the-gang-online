@@ -298,11 +298,12 @@ h1 em, h2 em { font-weight: 400; color: #9a7543; }
 .casino-table-token-picker .token-picker-heading { margin-bottom: 8px; }
 .casino-table-token-picker .token-note { margin-top: 8px; }
 .casino-board-center { padding: 12px 16px; border: 1px solid #d0b47a99; border-radius: 8px; background: #102d2870; box-shadow: inset 0 1px #ffffff12; }
-.table-fullscreen-button { position: absolute; z-index: 4; top: 14px; right: 14px; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #d4bd8a99; border-radius: 50%; color: #f6e9c9; background: #18372fcf; cursor: pointer; }
+.casino-table-controls { position: absolute; z-index: 4; top: 14px; right: 14px; display: flex; align-items: center; gap: 8px; }
+.table-fullscreen-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #d4bd8a99; border-radius: 50%; color: #f6e9c9; background: #18372fcf; cursor: pointer; }
 .table-fullscreen-button:hover, .table-fullscreen-button:focus-visible { background: #315c4d; }
 .table-fullscreen-button:focus-visible { outline: 2px solid #f0d597; outline-offset: 3px; }
-.table-help-button { right: 60px; }
 .table-help-button[aria-expanded="true"] { border-color: #e7c98a; color: #102d28; background: #e7c98a; }
+.casino-table-controls .sound-toggle[aria-pressed="false"] { color: #d3c7ac; border-color: #d4bd8a66; }
 .casino-table-felt { position: absolute; z-index: 0; inset: 8% 6%; border: 12px solid #483222; border-radius: 50%; background-image: linear-gradient(145deg, #214c3e, #183b32 58%, #1d493c), url('/poker-felt-texture.png'); background-blend-mode: multiply, soft-light; background-size: cover; box-shadow: 0 0 0 3px #ad8655, 0 0 0 7px #241b16, inset 0 0 28px #071b1766, 0 12px 26px #07161199; }
 .casino-table-felt::after { position: absolute; inset: 7%; border: 1px solid #d2b27655; border-radius: 50%; content: ''; pointer-events: none; }
 .casino-seat { position: absolute; z-index: 2; width: min(142px, 24%); min-height: 102px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 6px; border: 1px solid #d0b47a8c; border-radius: 7px; color: #f7f3e8; background: linear-gradient(145deg, #18372feF, #102922f2); box-shadow: 0 5px 14px #06130f85, inset 0 1px #ffffff19; transform: translate(-50%, -50%); }
@@ -673,6 +674,10 @@ button.game-log-event { cursor: pointer; }
 /* Card theme: classic */
 .game-toggle-row { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .game-toggle-row .game-view-toggle { align-self: auto; }
+.sound-toggle-label { min-height: 39px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #d9d2c4; border-radius: 999px; color: #214a3d; background: #fffdf8; font-size: 11px; font-weight: 700; cursor: pointer; }
+.sound-toggle-label[aria-pressed="false"] { color: #6c7168; }
+.sound-toggle-label:hover { background: #f3eddf; }
+.sound-toggle-label:focus-visible { outline: 2px solid #214a3d; outline-offset: 2px; }
 .hand-card.card-classic {
   container-type: inline-size;
   overflow: hidden;
@@ -761,7 +766,7 @@ button.game-log-event { cursor: pointer; }
 .heist-score-alarms { color: #a34d40; }
 .heist-score-alarms i { width: 9px; height: 9px; border: 1px solid #a34d40; border-radius: 50%; }
 .heist-score-alarms i.is-on { background: #c7392b; box-shadow: 0 0 6px #e06a55; }
-.casino-table-scoreboard { position: absolute; z-index: 6; top: 14px; right: 106px; }
+.casino-table-scoreboard { position: absolute; z-index: 6; top: 14px; right: 152px; }
 @container casino-stage (max-width: 960px) { .casino-table-scoreboard { top: 60px; right: 14px; } }
 .heist-score-table { border-color: #d4bd8a80; color: #f6e9c9; background: #10292ae6; box-shadow: 0 6px 18px #0000004d; }
 .heist-score-table .heist-score-stage > span { color: #cdbb93; }
@@ -909,7 +914,6 @@ button.game-log-event { cursor: pointer; }
 
 .kick-button { display: inline-flex; align-items: center; justify-content: center; margin-left: 8px; padding: 6px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); background: transparent; color: inherit; cursor: pointer; opacity: .7; }
 .kick-button:hover:not(:disabled) { opacity: 1; background: rgba(180,40,40,.12); }
-.table-settings-button { right: 106px; }
 .casino-table-scoreboard { right: 152px; }
 @media (max-width: 960px) { .casino-table-scoreboard { right: 14px; } }
 .table-settings-panel-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid #d9d2c4; border-radius: 999px; color: #214a3d; background: #fffdf8; font-size: 11px; font-weight: 700; cursor: pointer; }

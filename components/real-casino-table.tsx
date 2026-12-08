@@ -37,6 +37,7 @@ type RealCasinoTableProps = {
   notices?: ReactNode
   scoreboard?: ReactNode
   settings?: ReactNode
+  soundToggle: ReactNode
   lockedTokenForRound?: (round: number) => number | null
   round?: number
 }
@@ -65,7 +66,7 @@ function CardBack() {
   return <div className="casino-card-back" aria-label="Carte face cachée"><span>✳</span></div>
 }
 
-export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, revealOrder = [], openReveal = false, canRevealOwn = false, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, settings, lockedTokenForRound, round }: RealCasinoTableProps) {
+export function RealCasinoTable({ players, board, playerId, phase, reveals, nextPlayerId, revealOrder = [], openReveal = false, canRevealOwn = false, burningCard, tokenPicker, modifiers, tableAction, revealBusy, onRevealHand, outcome, gameOver = false, notices, scoreboard, settings, soundToggle, lockedTokenForRound, round }: RealCasinoTableProps) {
   const layoutRef = useRef<HTMLDivElement>(null)
   const guideButtonRef = useRef<HTMLButtonElement>(null)
   const guideHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -123,13 +124,16 @@ export function RealCasinoTable({ players, board, playerId, phase, reveals, next
 
   const stage = <section className="real-table-stage" aria-label="Table de casino en direct">
     {scoreboard && <div className="casino-table-scoreboard">{scoreboard}</div>}
-    {settings}
-    <button type="button" className="table-fullscreen-button" onClick={() => void toggleFullscreen()} aria-label={fullscreenLabel} title={fullscreenLabel}>
-      {isFullscreen ? <Minimize size={17}/> : <Maximize size={17}/>}
-    </button>
-    <button ref={guideButtonRef} type="button" className="table-fullscreen-button table-help-button" onClick={toggleGuide} aria-expanded={showRankings} aria-controls={showRankings ? guideId : undefined} aria-label={showRankings ? 'Masquer la force des mains' : 'Afficher la force des mains'} title="Force des mains">
-      <HelpCircle size={18} aria-hidden="true"/>
-    </button>
+    <div className="casino-table-controls">
+      {settings}
+      {soundToggle}
+      <button ref={guideButtonRef} type="button" className="table-fullscreen-button table-help-button" onClick={toggleGuide} aria-expanded={showRankings} aria-controls={showRankings ? guideId : undefined} aria-label={showRankings ? 'Masquer la force des mains' : 'Afficher la force des mains'} title="Force des mains">
+        <HelpCircle size={18} aria-hidden="true"/>
+      </button>
+      <button type="button" className="table-fullscreen-button" onClick={() => void toggleFullscreen()} aria-label={fullscreenLabel} title={fullscreenLabel}>
+        {isFullscreen ? <Minimize size={17}/> : <Maximize size={17}/>}
+      </button>
+    </div>
     <div ref={surfaceRef} className={`casino-table-surface ${tokenPicker ? 'casino-table-surface-picking' : ''} ${phase === 'result' && outcome ? `casino-table-surface-${outcome}` : ''}`}>
       <div className="casino-table-felt" aria-hidden="true" />
       {opponents.map((player, index) => {
