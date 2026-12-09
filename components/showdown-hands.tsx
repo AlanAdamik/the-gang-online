@@ -79,6 +79,13 @@ function RevealPopup({ reveal, name, token, isYou, pocketCards, getTarget, onDon
   const doneRef = useRef(onDone)
   const skipRef = useRef<() => void>(() => {})
   doneRef.current = onDone
+  const [container, setContainer] = useState<HTMLElement>(() => document.fullscreenElement as HTMLElement ?? document.body)
+
+  useEffect(() => {
+    const sync = () => setContainer(document.fullscreenElement as HTMLElement ?? document.body)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
 
   useLayoutEffect(() => {
     const popup = popupRef.current
@@ -131,7 +138,7 @@ function RevealPopup({ reveal, name, token, isYou, pocketCards, getTarget, onDon
       window.clearTimeout(holdTimer)
       current?.cancel()
     }
-  }, [getTarget])
+  }, [getTarget, container])
 
   const bestCards = reveal.bestCards ?? []
   const status = reveal.tripped ? 'is-tripped' : reveal.afterAlarm ? 'is-after-alarm' : ''
@@ -169,7 +176,7 @@ function RevealPopup({ reveal, name, token, isYou, pocketCards, getTarget, onDon
         <button type="button" className="reveal-popup-skip" onClick={() => skipRef.current()}>Continuer</button>
       </div>
     </div>,
-    document.body,
+    container,
   )
 }
 
