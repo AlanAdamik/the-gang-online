@@ -73,7 +73,15 @@ This is the most important invariant of the project.
 ## Workflow
 
 - Run `pnpm exec convex dev` for a local backend and `pnpm dev` for the frontend. The Convex CLI syncs changes in `convex/` to the selected development deployment and updates `convex/_generated/`. Preview and production builds deploy their matching Convex backend through Vercel. Do not use `convex deploy` casually: it can target production.
-- Work on a feature branch (`v0/<topic>`) and open a PR into `main`; don't push directly to `main` (it deploys to Vercel).
+- **Issue to merge.** Work is tracked by GitHub issues and the [Project board](https://github.com/users/AlanAdamik/projects/2) (Status: Todo / In Progress / Done). Never push directly to `main` (it deploys to Vercel) and never merge unless asked.
+
+  1. **Start:** set the issue's Project item Status to "In Progress", assign yourself, and comment on the issue that work started, naming the branch. Status is set explicitly; no automation reacts to branches.
+  2. **Branch** from up-to-date `main` as `v0/<issue-number>-<topic>`.
+  3. **PR** into `main`, titled as an imperative sentence like the existing history (no issue number needed), with the line `Fixes #<n>` in the body. It links the PR and closes the issue on merge.
+  4. **After the merge** the issue closes by itself. Post a closing comment stating the cause, what was fixed, the PR number and merge commit, and plainly what was not verified.
+  5. **Done:** the board's built-in workflows (item closed → Done, pull request merged → Done) move the status; the owner enables them once.
+
+  Drive GitHub through the built-in `github` skill SDK (`project.*`, `issue.*`, `pr.*`), never the `gh` CLI. Updating the Project item needs a token with the `project` scope (`gh auth refresh -s project`); if it is missing, say so in the issue comment and ask the owner instead of skipping silently.
 - `next.config.mjs` has `typescript.ignoreBuildErrors: true`; still keep the code type-correct.
 
 ## Ideas for later (do not implement unless asked)
