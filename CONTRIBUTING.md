@@ -29,12 +29,13 @@ Follow this checklist in order. **JOINER** is the new contributor; **OWNER** is 
   ```
 
   Open [http://localhost:3000](http://localhost:3000). Create a room and join from a separate browser profile or private session on the same computer, using the room code or invite link. Both sessions must use the same app and backend. Test readying up, starting a game and the flow you are changing. Stop each server with Ctrl+C when finished. If the app shows its setup screen, check that `NEXT_PUBLIC_CONVEX_URL` in `.env.local` is the local URL written by Convex (normally `http://127.0.0.1:3210`), then restart `pnpm dev`. Local backends have no public URL: use a preview to test with friends on other computers.
-- [ ] **[JOINER]** Start a feature branch from up-to-date `main`:
+- [ ] **[JOINER]** Pick an existing issue or create one, then on the [Project board](https://github.com/users/AlanAdamik/projects/2) move it to **In Progress**, assign yourself, and comment on the issue that you started, naming your branch.
+- [ ] **[JOINER]** Start a feature branch from up-to-date `main`, named `v0/<issue-number>-<topic>`:
 
   ```bash
   git switch main
   git pull origin main
-  git switch -c v0/my-change
+  git switch -c v0/12-my-change
   ```
 
   Make your changes. The server is the source of truth for game rules; **never expose private cards or hand details before official reveal**, including in logs and replays. See [AGENTS.md](./AGENTS.md) for the precise exceptions.
@@ -51,10 +52,11 @@ Follow this checklist in order. **JOINER** is the new contributor; **OWNER** is 
   ```bash
   git add <files-you-changed>
   git commit -m "Describe the change"
-  git push -u origin v0/my-change
+  git push -u origin v0/12-my-change
   ```
 
-  Open a pull request from your branch into `main` on [GitHub](https://github.com/AlanAdamik/the-gang-online). Describe the change, how you tested it, and any schema, migration or deployment considerations; include screenshots for visual changes. Push additional commits to the same branch to update the PR. Do not push directly to `main`.
+  Open a pull request from your branch into `main` on [GitHub](https://github.com/AlanAdamik/the-gang-online), with `Fixes #<n>` in the description so the issue closes on merge. Describe the change, how you tested it, and any schema, migration or deployment considerations; include screenshots for visual changes. Push additional commits to the same branch to update the PR. Do not push directly to `main`.
+- [ ] **[OWNER]** In the [Project](https://github.com/users/AlanAdamik/projects/2) settings, keep the **Status** field values `Todo` / `In Progress` / `Done` and enable the built-in workflows **Auto-add to project** (issues and pull requests of this repository), **Item closed** → Done and **Pull request merged** → Done.
 - [ ] **[OWNER]** Keep the existing Vercel/Convex integration configured with separate Preview and Production `CONVEX_DEPLOY_KEY` values and this Vercel Build Command:
 
   ```bash
