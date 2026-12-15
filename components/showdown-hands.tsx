@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BellRing, Eye } from 'lucide-react'
+import { splitBestCards } from '../lib/showdown-cards'
 import { Card } from './playing-card'
 
 export type ShowdownReveal = {
@@ -74,6 +75,54 @@ type RevealPopupProps = {
   onDone: () => void
 }
 
+const cardGroupLabels = {
+  pocket: 'Main',
+  combination: 'Combinaison',
+  kickers: 'Kickers',
+}
+
+function RevealCardGroups({ reveal, pocketCards, popup = false }: {
+  reveal: ShowdownReveal
+  pocketCards: number[]
+  popup?: boolean
+}) {
+  const groups = splitBestCards(reveal.category, reveal.bestCards)
+  const prefix = popup ? 'reveal-popup' : 'showdown'
+  let evaluatedIndex = 0
+
+  return (['pocket', 'combination', 'kickers'] as const).map((group) => {
+    const isPocketGroup = group === 'pocket'
+    const cards = isPocketGroup ? pocketCards : groups?.[group] ?? []
+    const label = cardGroupLabels[group]
+    const emptyLabel = groups || isPocketGroup
+      ? { pocket: 'Aucune carte', combination: 'Aucune combinaison', kickers: 'Aucun kicker' }[group]
+      : 'Cartes indisponibles'
+
+    return <div
+      key={group}
+      className={`${prefix}-group ${prefix}-${group}`}
+      role={popup ? 'group' : 'cell'}
+      aria-label={label}
+    >
+      <span className={`${prefix}-label`} aria-hidden="true">{label}</span>
+      <div className={`${prefix}-cards`}>
+        {cards.length ? cards.map((card, index) => {
+          const unused = isPocketGroup && groups && !reveal.bestCards?.includes(card)
+          const fromPocket = !isPocketGroup && pocketCards.includes(card)
+          const delay = isPocketGroup ? 180 + index * 90 : 360 + evaluatedIndex++ * 70
+          return <span
+            key={card}
+            className={`${prefix}-card${unused ? ' is-unused' : ''}${fromPocket ? ' is-pocket' : ''}`}
+            style={popup ? { animationDelay: `${delay}ms` } : undefined}
+          >
+            <Card value={card} small={!popup || !isPocketGroup}/>
+          </span>
+        }) : <span className={`${prefix}-missing`} role="img" aria-label={emptyLabel}>—</span>}
+      </div>
+    </div>
+  })
+}
+
 function RevealPopup({ reveal, name, token, isYou, pocketCards, getTarget, onDone }: RevealPopupProps) {
   const popupRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef(onDone)
@@ -140,7 +189,6 @@ function RevealPopup({ reveal, name, token, isYou, pocketCards, getTarget, onDon
     }
   }, [getTarget, container])
 
-  const bestCards = reveal.bestCards ?? []
   const status = reveal.tripped ? 'is-tripped' : reveal.afterAlarm ? 'is-after-alarm' : ''
 
   return createPortal(
@@ -160,19 +208,9 @@ function RevealPopup({ reveal, name, token, isYou, pocketCards, getTarget, onDon
         </div>
         <strong className="reveal-popup-category">{reveal.category}</strong>
         <div className="reveal-popup-hands">
-          <div className="reveal-popup-group">
-            <span className="reveal-popup-label">Main</span>
-            <div className="reveal-popup-cards">
-              {pocketCards.map((card, index) => <span className={`reveal-popup-card ${bestCards.length && !bestCards.includes(card) ? 'is-unused' : ''}`} style={{ animationDelay: `${180 + index * 90}ms` }} key={card}><Card value={card}/></span>)}
-            </div>
-          </div>
-          {bestCards.length > 0 && <div className="reveal-popup-group">
-            <span className="reveal-popup-label">5 meilleures cartes</span>
-            <div className="reveal-popup-cards reveal-popup-best">
-              {bestCards.map((card, index) => <span className={`reveal-popup-card ${pocketCards.includes(card) ? 'is-pocket' : ''}`} style={{ animationDelay: `${360 + index * 70}ms` }} key={card}><Card value={card} small/></span>)}
-            </div>
-          </div>}
+          <RevealCardGroups reveal={reveal} pocketCards={pocketCards} popup/>
         </div>
+        <p className="reveal-popup-hint">À combinaison égale, les kickers départagent les mains.</p>
         <button type="button" className="reveal-popup-skip" onClick={() => skipRef.current()}>Continuer</button>
       </div>
     </div>,
@@ -218,14 +256,11 @@ export function ShowdownHands({ reveals, players, revealOrder = [], viewerId, ne
     <div className={`showdown-hands showdown-hands-${variant} ${compact ? 'showdown-hands-compact' : ''}`} role="table" aria-label="Mains révélées, dans l’ordre des jetons">
       <div className="showdown-row showdown-row-head" role="row">
         <span role="columnheader">Joueur</span>
-        <span role="columnheader">Combinaison</span>
-        <span role="columnheader">Main</span>
-        <span role="columnheader">5 meilleures cartes</span>
+        {Object.values(cardGroupLabels).map((label) => <span key={label} role="columnheader">{label}</span>)}
       </div>
       {reveals.map((reveal, index) => {
         const name = nameOf(reveal.playerId)
         const pocketCards = pocketOf(reveal)
-        const bestCards = reveal.bestCards ?? []
         const status = reveal.tripped ? 'is-tripped' : reveal.afterAlarm ? 'is-after-alarm' : ''
         const awaitingPopup = reveal.playerId === activeId
 
@@ -235,21 +270,16 @@ export function ShowdownHands({ reveals, players, revealOrder = [], viewerId, ne
           key={reveal.playerId}
           ref={(node) => { if (node) rowRefs.current.set(reveal.playerId, node); else rowRefs.current.delete(reveal.playerId) }}
         >
-          <span className="showdown-name" role="cell">
-            <span className="showdown-order" aria-label={`Jeton rouge ${tokenOf(reveal.playerId, index + 1)}`}>{tokenOf(reveal.playerId, index + 1)}</span>
-            <span className="showdown-player">{name}</span>
-            {reveal.tripped && <span className="showdown-tag showdown-tag-alarm"><BellRing size={10} aria-hidden="true"/> Alarme</span>}
-            {reveal.afterAlarm && <span className="showdown-tag">Après l’alarme</span>}
-          </span>
-          <strong className="showdown-category" role="cell">{reveal.category}</strong>
-          <span className="showdown-cards showdown-pocket" role="cell" aria-label={`Main de ${name}`}>
-            {pocketCards.map((card) => <span className={`showdown-card ${bestCards.length && !bestCards.includes(card) ? 'is-unused' : ''}`} key={card}><Card value={card} small/></span>)}
-          </span>
-          <span className="showdown-cards showdown-best" role="cell" aria-label={`Cinq meilleures cartes de ${name}`}>
-            {bestCards.length
-              ? bestCards.map((card) => <span className={`showdown-card ${pocketCards.includes(card) ? 'is-pocket' : ''}`} key={card}><Card value={card} small/></span>)
-              : <span className="showdown-missing">—</span>}
-          </span>
+          <div className="showdown-identity" role="cell">
+            <div className="showdown-name">
+              <span className="showdown-order" aria-label={`Jeton rouge ${tokenOf(reveal.playerId, index + 1)}`}>{tokenOf(reveal.playerId, index + 1)}</span>
+              <span className="showdown-player" title={name}>{name}</span>
+              {reveal.tripped && <span className="showdown-tag showdown-tag-alarm"><BellRing size={10} aria-hidden="true"/> Alarme</span>}
+              {reveal.afterAlarm && <span className="showdown-tag">Après l’alarme</span>}
+            </div>
+            <strong className="showdown-category">{reveal.category}</strong>
+          </div>
+          <RevealCardGroups reveal={reveal} pocketCards={pocketCards}/>
         </div>
       })}
       {pendingIds.map((id) => {
